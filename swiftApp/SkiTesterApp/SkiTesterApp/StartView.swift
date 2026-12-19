@@ -24,7 +24,8 @@ struct StartView: View {
 
             if !store.state.order.isEmpty {
                 Button {
-                    store.state.navigation = .measure
+                    let isFinished = store.state.results.count >= store.state.order.count
+                    store.state.navigation = isFinished ? .results : .measure
                 } label: {
                     Text("Jatka edellistä")
                         .foregroundColor(.primary)
