@@ -11,18 +11,20 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject var store: AppStore
 
-    @State private var pairs: Int = 5
     @State private var rounds: Int = 5
-    @State private var names: [String] = Array(repeating: "", count: 5)
+    /// Ski numbers as typed; always ends with exactly one empty field for the next ski.
+    @State private var names: [String] = [""]
     @State private var temperature: Int = 0
     @State private var snowQuality: String = ""
     @State private var baseHardness: String = ""
     @State private var isShowingScanner = false
     @State private var scanErrorMessage: String? = nil
 
+    /// Filled-in ski numbers; empty fields are ignored.
+    private var skis: [String] { names.filter { !$0.isEmpty } }
+
     private var canStartMeasurement: Bool {
-        // All names must be non-empty and represent a positive integer
-        rounds > 0 && !names.isEmpty && names.allSatisfy { (Int($0) ?? 0) > 0 }
+        rounds > 0 && !skis.isEmpty
     }
 
     var body: some View {
@@ -31,16 +33,6 @@ struct SettingsView: View {
 
                 // Vasen sarake
                 VStack(alignment: .leading, spacing: 10) {
-
-                    VStack(alignment: .leading) {
-                        Text("Suksien lukumäärä")
-                        TextField("", value: $pairs, format: .number)
-                            .keyboardType(.numberPad)
-                            .textFieldStyle(.roundedBorder)
-                            .onChange(of: pairs) { newValue in
-                                updateNames(newValue)
-                            }
-                    }
 
                     VStack(alignment: .leading) {
                         Text("Kierrosten lukumäärä")
@@ -72,12 +64,12 @@ struct SettingsView: View {
                         .font(.headline)
 
                     ForEach(names.indices, id: \.self) { index in
-                        TextField("Pari \(index + 1)", text: $names[index])
-                            .keyboardType(.numberPad)
-                            .onChange(of: names[index]) { newValue in
-                                names[index] = sanitize(newValue)
-                            }
-                            .textFieldStyle(.roundedBorder)
+                        TextField("Pari \(index + 1)", text: Binding(
+                            get: { names.indices.contains(index) ? names[index] : "" },
+                            set: { setName($0, at: index) }
+                        ))
+                        .keyboardType(.numberPad)
+                        .textFieldStyle(.roundedBorder)
                     }
                 }
             }
@@ -121,11 +113,15 @@ struct SettingsView: View {
 
     // MARK: - Helpers
 
-    private func updateNames(_ newValue: Int) {
-        if newValue > names.count {
-            names.append(contentsOf: Array(repeating: "", count: newValue - names.count))
-        } else if newValue < names.count {
-            names = Array(names.prefix(newValue))
+    private func setName(_ value: String, at index: Int) {
+        guard names.indices.contains(index) else { return }
+        names[index] = sanitize(value)
+        // Keep exactly one empty field at the end: N filled + 1 for the next ski.
+        while names.count > 1, names[names.count - 1].isEmpty, names[names.count - 2].isEmpty {
+            names.removeLast()
+        }
+        if names.last?.isEmpty == false {
+            names.append("")
         }
     }
 
@@ -133,9 +129,9 @@ struct SettingsView: View {
         store.state.results = []
 
         store.state.settings = SettingsData(
-            pairs: pairs,
+            pairs: skis.count,
             rounds: rounds,
-            names: names,
+            names: skis,
             temperature: temperature,
             snowQuality: snowQuality,
             baseHardness: baseHardness
@@ -148,7 +144,7 @@ struct SettingsView: View {
     /// Snake order: odd rounds go 1→N, even rounds N→1, so consecutive runs share a pair.
     private func buildOrder() -> [OrderItem] {
         (1...rounds).flatMap { round in
-            let sequence = round.isMultiple(of: 2) ? Array(names.reversed()) : names
+            let sequence = round.isMultiple(of: 2) ? Array(skis.reversed()) : skis
             return sequence.map { OrderItem(name: $0, round: round) }
         }
     }
@@ -160,8 +156,7 @@ struct SettingsView: View {
 
     private func applySkis(_ skis: [String]) {
         guard !skis.isEmpty else { return }
-        pairs = skis.count
-        names = skis
+        names = skis + [""]
     }
 
     private func handleScannedPayload(_ payload: String) {
