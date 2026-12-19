@@ -7,18 +7,24 @@
 
 import SwiftUI
 
+struct AppLogo: View {
+    var body: some View {
+        Image(systemName: "snowflake")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 120, height: 120)
+            .foregroundColor(.accentColor)
+        Text("SkiTest")
+            .font(.largeTitle).bold()
+            .foregroundColor(.primary)
+    }
+}
+
 struct SplashView: View {
     var body: some View {
         VStack {
             Spacer()
-            Image(systemName: "snowflake")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 120, height: 120)
-                .foregroundColor(.accentColor)
-            Text("SkiTest")
-                .font(.largeTitle).bold()
-                .foregroundColor(.primary)
+            AppLogo()
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

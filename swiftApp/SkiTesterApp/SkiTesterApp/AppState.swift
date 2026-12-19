@@ -10,7 +10,6 @@ import Foundation
 enum Route: Codable {
     case start
     case settings
-    case bleSetup
     case measure
     case results
 }
@@ -25,7 +24,6 @@ enum StatusCode: Int {
 
 struct AppState: Codable {
     var navigation: Route = .start
-    var loadOldResults: Bool = false
     var order: [OrderItem] = []
     var results: [ResultModel] = []
     var settings: SettingsData? = nil

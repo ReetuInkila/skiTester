@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import SwiftData
 
 @main
 struct SkiTesterAppApp: App {
@@ -26,8 +25,6 @@ struct SkiTesterAppApp: App {
             MeasurementView()
         case .results:
             ResultsView()
-        default:
-            StartView(isInfoVisible: $isInfoVisible)
         }
     }
 

@@ -1,19 +1,8 @@
 //
-//  HomeView.swift
-//  SkiTesterApp
-//
-//  Created by Reetu Inkilä on 12.1.2026.
-//
-
-import SwiftUI
-
-import UIKit
-
-//
 //  MeasurementView.swift
 //  SkiTesterApp
 //
-//  WebSocket removed. Uses BLEManager.
+//  Created by Reetu Inkilä on 12.1.2026.
 //
 
 import SwiftUI
@@ -22,54 +11,59 @@ import Combine
 
 struct MeasurementView: View {
     @EnvironmentObject var store: AppStore
-
     @EnvironmentObject private var ble: BLEManager
+
     @State private var serverState: String = "Yhdistetään..."
-    @State private var index: Int = 0
     @State private var showRetry: Bool = false
     @State private var disconnectedSince: Date? = nil
 
     private let generator = UINotificationFeedbackGenerator()
 
+    /// Next measurement position; derived from saved results so "Jatka edellistä" resumes correctly.
+    private var index: Int { store.state.results.count }
+
+    private var currentOrder: OrderItem? {
+        store.state.order.indices.contains(index) ? store.state.order[index] : nil
+    }
+
+    private var totalRounds: Int { store.state.order.count }
+    private var currentRoundIndex: Int { min(index + 1, max(totalRounds, 1)) }
+
     var body: some View {
-        ZStack {
-            VStack {
+        VStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Seuraavaksi: \(currentOrder?.name ?? "N/A") kierros: \(currentOrder?.round ?? 0)")
+                Text("Kierros \(currentRoundIndex) / \(totalRounds)")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+            }
+            .font(.headline)
+            .padding()
 
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Seuraavaksi: \(currentOrder?.name ?? "N/A") kierros: \(currentOrder?.round ?? 0)")
-                    Text("Kierros \(currentRoundIndex) / \(totalRounds)")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-                .font(.headline)
-                .padding()
+            HStack {
+                Text("Pari").bold()
+                Spacer()
+                Text("Kierros").bold()
+                Spacer()
+                Text("Kiihtyvyys").bold()
+                Spacer()
+                Text("Aika").bold()
+            }
+            .padding(.horizontal)
 
-                HStack {
-                    Text("Pari").bold()
-                    Spacer()
-                    Text("Kierros").bold()
-                    Spacer()
-                    Text("Kiihtyvyys").bold()
-                    Spacer()
-                    Text("Aika").bold()
-                }
-                .padding(.horizontal)
-
-                ScrollView {
-                    ForEach(store.state.results.reversed().indices, id: \.self) { i in
-                        let r = store.state.results.reversed()[i]
-                        HStack {
-                            Text(r.name)
-                            Spacer()
-                            Text("\(r.round)")
-                            Spacer()
-                            Text(r.mag_avg.formatted(.number.precision(.fractionLength(3))))
-                            Spacer()
-                            Text(r.time.formatted(.number.precision(.fractionLength(3))))
-                        }
-                        .padding(.horizontal)
-                        .padding(.vertical, 4)
+            ScrollView {
+                ForEach(Array(store.state.results.enumerated().reversed()), id: \.offset) { _, r in
+                    HStack {
+                        Text(r.name)
+                        Spacer()
+                        Text("\(r.round)")
+                        Spacer()
+                        Text(r.mag_avg.formatted(.number.precision(.fractionLength(3))))
+                        Spacer()
+                        Text(r.time.formatted(.number.precision(.fractionLength(3))))
                     }
+                    .padding(.horizontal)
+                    .padding(.vertical, 4)
                 }
             }
         }
@@ -86,20 +80,17 @@ struct MeasurementView: View {
                     }
                     Spacer()
                     if showRetry {
-                        Button(action: {
+                        Button {
                             ble.start()
                             showRetry = false
                             disconnectedSince = Date()
-                        }) {
-                            HStack(spacing: 6) {
-                                Image(systemName: "arrow.clockwise")
-                                Text("Yritä uudelleen")
-                            }
-                            .font(.footnote.weight(.semibold))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(Color.accentColor.opacity(0.15))
-                            .clipShape(Capsule())
+                        } label: {
+                            Label("Yritä uudelleen", systemImage: "arrow.clockwise")
+                                .font(.footnote.weight(.semibold))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(Color.accentColor.opacity(0.15))
+                                .clipShape(Capsule())
                         }
                         .buttonStyle(.plain)
                     }
@@ -107,52 +98,26 @@ struct MeasurementView: View {
             }
         }
         .onAppear {
+            // BLE is started at app launch so the connection persists across views.
             UIApplication.shared.isIdleTimerDisabled = true
             generator.prepare()
-
-            ble.onTextMessage = { text in
-                handleMessage(text)
-            }
-            // Do not start BLE here; it should be started at app launch so connection persists across views.
-
-            // Track disconnection duration and show retry after timeout
-            if !ble.isConnected { disconnectedSince = Date() }
+            ble.onTextMessage = handleMessage
         }
         .onDisappear {
-            // Do not stop BLE here; keep connection persistent across the app lifecycle.
             UIApplication.shared.isIdleTimerDisabled = false
         }
-        .onReceive(ble.$stateText) { t in
-            serverState = t
+        .onReceive(ble.$stateText) { serverState = $0 }
+        .onReceive(ble.$isConnected) { connected in
+            showRetry = false
+            disconnectedSince = connected ? nil : Date()
         }
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
-            if ble.isConnected {
-                showRetry = false
-                disconnectedSince = nil
-            } else {
-                if disconnectedSince == nil { disconnectedSince = Date() }
-                if let since = disconnectedSince, Date().timeIntervalSince(since) > 5 { // 5s timeout
-                    showRetry = true
-                }
-            }
-        }
-        .onReceive(ble.$isConnected) { connected in
-            if connected {
-                showRetry = false
-                disconnectedSince = nil
-            } else {
-                disconnectedSince = Date()
+            // Offer a manual retry after 5 s without a connection.
+            if let since = disconnectedSince, Date().timeIntervalSince(since) > 5 {
+                showRetry = true
             }
         }
     }
-
-    private var currentOrder: OrderItem? {
-        guard index < store.state.order.count else { return nil }
-        return store.state.order[index]
-    }
-
-    private var totalRounds: Int { store.state.order.count }
-    private var currentRoundIndex: Int { min(index + 1, max(totalRounds, 1)) }
 
     private func handleMessage(_ text: String) {
         guard
@@ -162,14 +127,13 @@ struct MeasurementView: View {
             let status = StatusCode(rawValue: statusRaw)
         else { return }
 
-        // ACK via BLE write to RX
+        // The firmware expects an ACK for every packet carrying an id.
         if let id = json["id"] {
             ble.sendAck(id: id)
         }
 
         DispatchQueue.main.async {
             switch status {
-
             case .idle:
                 serverState = "Valmiustila"
                 generator.notificationOccurred(.warning)
@@ -180,27 +144,18 @@ struct MeasurementView: View {
 
             case .result:
                 generator.notificationOccurred(.error)
-                guard index < store.state.order.count else { return }
+                guard let orderItem = currentOrder else { return }
 
-                let orderItem = store.state.order[index]
-                let mag = json["mag_avg"] as? Double ?? 0
-                let time = json["time"] as? Double ?? 0
-
-                let result = ResultModel(
+                store.state.results.append(ResultModel(
                     name: orderItem.name,
                     round: orderItem.round,
-                    mag_avg: mag,
-                    time: time
-                )
-
-                store.state.results.append(result)
-                index += 1
+                    mag_avg: json["mag_avg"] as? Double ?? 0,
+                    time: json["time"] as? Double ?? 0
+                ))
                 Storage.save(store.state)
-
                 serverState = "Mittaus valmis"
 
                 if index == store.state.order.count {
-                    index = 0
                     store.state.navigation = .results
                 }
 
@@ -217,4 +172,3 @@ struct MeasurementView: View {
         }
     }
 }
-

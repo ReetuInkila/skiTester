@@ -4,10 +4,6 @@
 //
 //  Created by Reetu Inkilä on 21.1.2026.
 //
-//
-//  BLEManager.swift
-//  SkiTesterApp
-//
 //  CoreBluetooth client for your ESP32 NimBLE "UART-style" service.
 //  - Subscribes to TX (notify) for JSON messages
 //  - Writes ACK JSON {"id":...} to RX (write) after every received packet
@@ -57,13 +53,11 @@ final class BLEManager: NSObject, ObservableObject {
 
     // MARK: - Control
 
-    func start(withServices services: [CBUUID]? = nil) {
+    func start() {
         guard central.state == .poweredOn else {
             stateText = "BLE: Bluetooth ei päällä"
             return
         }
-
-        log("start() instance=\(ObjectIdentifier(self))")
 
         isConnecting = false
         resetConnectionState()
@@ -137,7 +131,7 @@ final class BLEManager: NSObject, ObservableObject {
 extension BLEManager: CBCentralManagerDelegate {
 
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
-        log("central state update instance=\(ObjectIdentifier(self)) state=\(central.state.rawValue)")
+        log("central state \(central.state.rawValue)")
 
         switch central.state {
         case .poweredOn:
@@ -210,16 +204,11 @@ extension BLEManager: CBCentralManagerDelegate {
 
     func centralManager(_ central: CBCentralManager, willRestoreState dict: [String : Any]) {
         log("willRestoreState")
-        if let peripherals = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral] {
-            log("restored peripherals: \(peripherals.map { $0.identifier.uuidString })")
-            for peripheral in peripherals {
-                self.peripheral = peripheral
-                peripheral.delegate = self
-                isConnected = (peripheral.state == .connected)
-            }
-        }
-        if let scannedServices = dict[CBCentralManagerRestoredStateScanServicesKey] as? [CBUUID] {
-            log("restored scan services: \(scannedServices)")
+        let peripherals = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral] ?? []
+        if let restored = peripherals.last {
+            peripheral = restored
+            restored.delegate = self
+            isConnected = (restored.state == .connected)
         }
     }
 }
@@ -231,9 +220,8 @@ extension BLEManager: CBPeripheralDelegate {
         guard error == nil else { return }
         guard let services = peripheral.services else { return }
 
-        for s in services where s.uuid == serviceUUID {
-            peripheral.discoverCharacteristics([rxUUID, txUUID], for: s)
-            return
+        if let service = services.first(where: { $0.uuid == serviceUUID }) {
+            peripheral.discoverCharacteristics([rxUUID, txUUID], for: service)
         }
     }
 
@@ -272,10 +260,11 @@ extension BLEManager: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral,
                     didUpdateValueFor characteristic: CBCharacteristic,
                     error: Error?) {
-        guard error == nil else { return }
-        guard characteristic.uuid == txUUID else { return }
-        guard let data = characteristic.value else { return }
-        guard let text = String(data: data, encoding: .utf8) else { return }
+        guard error == nil,
+              characteristic.uuid == txUUID,
+              let data = characteristic.value,
+              let text = String(data: data, encoding: .utf8)
+        else { return }
 
         onTextMessage?(text)
     }

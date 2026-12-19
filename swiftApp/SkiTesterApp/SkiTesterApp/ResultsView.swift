@@ -1,5 +1,4 @@
 import SwiftUI
-import PDFKit
 
 struct ResultsView: View {
     @EnvironmentObject var store: AppStore
@@ -17,9 +16,9 @@ struct ResultsView: View {
             // Header
             VStack(alignment: .leading, spacing: 4) {
                 Text(dateString)
-                Text("Lämpötila: \(store.state.settings?.temperature ?? 0)°C")
-                Text("Lumi: \(store.state.settings?.snowQuality ?? "-")")
-                Text("Pohja: \(store.state.settings?.baseHardness ?? "-")")
+                Text("Lämpötila: \(settings?.temperature ?? 0)°C")
+                Text("Lumi: \(settings?.snowQuality ?? "-")")
+                Text("Pohja: \(settings?.baseHardness ?? "-")")
             }
             .padding()
 
@@ -36,8 +35,7 @@ struct ResultsView: View {
             ScrollView {
                 ForEach(groupedResults.keys.sorted(), id: \.self) { name in
                     let results = groupedResults[name] ?? []
-                    let avgTime = results.map(\.time).reduce(0, +) / Double(results.count)
-                    let avgMag  = results.map(\.mag_avg).reduce(0, +) / Double(results.count)
+                    let (avgTime, avgMag) = averages(results)
 
                     VStack(spacing: 0) {
 
@@ -45,9 +43,9 @@ struct ResultsView: View {
                         HStack {
                             Text(name)
                             Spacer()
-                            Text(avgTime.formatted(.number.precision(.fractionLength(3))))
+                            Text(fmt(avgTime))
                             Spacer()
-                            Text(avgMag.formatted(.number.precision(.fractionLength(3))))
+                            Text(fmt(avgMag))
                         }
                         .padding()
                         .background(Color.white)
@@ -62,9 +60,9 @@ struct ResultsView: View {
                                 HStack {
                                     Text("Kierros \(r.round)")
                                     Spacer()
-                                    Text(r.time.formatted(.number.precision(.fractionLength(3))))
+                                    Text(fmt(r.time))
                                     Spacer()
-                                    Text(r.mag_avg.formatted(.number.precision(.fractionLength(3))))
+                                    Text(fmt(r.mag_avg))
                                 }
                                 .padding(.horizontal)
                                 .padding(.vertical, 6)
@@ -94,14 +92,35 @@ struct ResultsView: View {
         Dictionary(grouping: store.state.results, by: \.name)
     }
 
+    private var settings: SettingsData? { store.state.settings }
+
+    private func averages(_ results: [ResultModel]) -> (time: Double, mag: Double) {
+        let n = Double(results.count)
+        return (results.map(\.time).reduce(0, +) / n, results.map(\.mag_avg).reduce(0, +) / n)
+    }
+
+    /// Locale-aware, for on-screen display.
+    private func fmt(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(3)))
+    }
+
+    /// Fixed "." decimal separator, for PDF/CSV export.
+    private func num(_ value: Double) -> String {
+        String(format: "%.3f", value)
+    }
+
     // MARK: - Actions
 
     private func toggle(_ name: String) {
-        if expandedNames.contains(name) {
-            expandedNames.remove(name)
-        } else {
+        if expandedNames.remove(name) == nil {
             expandedNames.insert(name)
         }
+    }
+
+    private func share(_ url: URL) {
+        let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
+        scene?.windows.first?.rootViewController?.present(vc, animated: true)
     }
 
     private func generatePDF() {
@@ -113,9 +132,8 @@ struct ResultsView: View {
 
         let data = renderer.pdfData { ctx in
             ctx.beginPage()
-            let dataHTML = html.data(using: .utf8)!
             let attr = try? NSAttributedString(
-                data: dataHTML,
+                data: Data(html.utf8),
                 options: [.documentType: NSAttributedString.DocumentType.html],
                 documentAttributes: nil
             )
@@ -124,25 +142,17 @@ struct ResultsView: View {
 
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("results.pdf")
         try? data.write(to: url)
-
-        let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let window = windowScene.windows.first,
-           let root = window.rootViewController {
-            root.present(vc, animated: true)
-        }
+        share(url)
     }
 
     private func buildHTML() -> String {
         let rows = groupedResults.map { name, results -> String in
-            let avgTime = results.map(\.time).reduce(0, +) / Double(results.count)
-            let avgMag  = results.map(\.mag_avg).reduce(0, +) / Double(results.count)
-
+            let (avgTime, avgMag) = averages(results)
             return """
             <tr>
               <td>\(name)</td>
-              <td>\(String(format: "%.3f", avgTime))</td>
-              <td>\(String(format: "%.3f", avgMag))</td>
+              <td>\(num(avgTime))</td>
+              <td>\(num(avgMag))</td>
             </tr>
             """
         }.joined()
@@ -152,9 +162,9 @@ struct ResultsView: View {
         <body>
         <h1>Testitulokset</h1>
         <p>Päivämäärä: \(dateString)</p>
-        <p>Lämpötila: \(store.state.settings?.temperature ?? 0)°C</p>
-        <p>Lumi: \(store.state.settings?.snowQuality ?? "-")</p>
-        <p>Pohja: \(store.state.settings?.baseHardness ?? "-")</p>
+        <p>Lämpötila: \(settings?.temperature ?? 0)°C</p>
+        <p>Lumi: \(settings?.snowQuality ?? "-")</p>
+        <p>Pohja: \(settings?.baseHardness ?? "-")</p>
         <table border="1" width="100%">
         <tr><th>Nimi</th><th>Aika</th><th>Kiihtyvyys</th></tr>
         \(rows)
@@ -165,43 +175,25 @@ struct ResultsView: View {
     }
 
     private func generateCSV() {
-        func escapeCSVField(_ field: String) -> String {
-            let escaped = field.replacingOccurrences(of: "\"", with: "\"\"")
-            return "\"\(escaped)\""
+        func row(_ fields: [String]) -> String {
+            fields.map { "\"\($0.replacingOccurrences(of: "\"", with: "\"\""))\"" }
+                .joined(separator: ",") + "\n"
         }
 
-        let temperature = store.state.settings?.temperature ?? 0
-        let snowQuality = store.state.settings?.snowQuality ?? "-"
-        let baseHardness = store.state.settings?.baseHardness ?? "-"
+        let meta = [
+            dateString,
+            String(settings?.temperature ?? 0),
+            settings?.snowQuality ?? "-",
+            settings?.baseHardness ?? "-",
+        ]
 
-        var csv = ""
-        csv += "\"Nimi\",\"Kierros\",\"Aika\",\"Kiihtyvyys\",\"Päivämäärä\",\"Lämpötila\",\"Lumi\",\"Pohja\"\n"
-
+        var csv = row(["Nimi", "Kierros", "Aika", "Kiihtyvyys", "Päivämäärä", "Lämpötila", "Lumi", "Pohja"])
         for r in store.state.results {
-            let name = escapeCSVField(r.name)
-            let round = escapeCSVField(String(r.round))
-            let time = escapeCSVField(String(format: "%.3f", r.time))
-            let mag = escapeCSVField(String(format: "%.3f", r.mag_avg))
-            let date = escapeCSVField(dateString)
-            let temp = escapeCSVField(String(temperature))
-            let snow = escapeCSVField(snowQuality)
-            let base = escapeCSVField(baseHardness)
-
-            csv += "\(name),\(round),\(time),\(mag),\(date),\(temp),\(snow),\(base)\n"
+            csv += row([r.name, String(r.round), num(r.time), num(r.mag_avg)] + meta)
         }
 
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("results.csv")
-        do {
-            try csv.write(to: url, atomically: true, encoding: .utf8)
-        } catch {
-            return
-        }
-
-        let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let window = windowScene.windows.first,
-           let root = window.rootViewController {
-            root.present(vc, animated: true)
-        }
+        guard (try? csv.write(to: url, atomically: true, encoding: .utf8)) != nil else { return }
+        share(url)
     }
 }

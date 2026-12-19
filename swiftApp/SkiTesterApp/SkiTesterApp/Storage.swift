@@ -17,16 +17,8 @@ enum Storage {
     }
 
     static func load() -> AppState? {
-        guard
-            let data = UserDefaults.standard.data(forKey: key),
-            let state = try? JSONDecoder().decode(AppState.self, from: data)
-        else { return nil }
-
-        return state
-    }
-
-    static func clear() {
-        UserDefaults.standard.removeObject(forKey: key)
+        guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
+        return try? JSONDecoder().decode(AppState.self, from: data)
     }
 }
 
