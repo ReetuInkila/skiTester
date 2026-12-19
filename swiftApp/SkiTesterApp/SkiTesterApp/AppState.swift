@@ -29,6 +29,8 @@ struct AppState: Codable {
     var order: [OrderItem] = []
     var results: [ResultModel] = []
     var settings: SettingsData? = nil
+    var currentRound: Int = 0
+    var currentPair: Int = 0
 }
 
 struct OrderItem: Codable {
