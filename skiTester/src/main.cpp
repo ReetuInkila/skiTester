@@ -74,6 +74,7 @@ void loop()
         start_time = 0;
         end_time = 0;
         mag_clear();
+        clearPendingResults();
         errorMessage = "";
         notifyClients(STATUS_IDLE);
     }
@@ -81,7 +82,7 @@ void loop()
     // Aloitusportin ilmoitus
     if (start_event)
     {
-        notifyClients(STATUS_START, 0, 0, "Measurement started");
+        notifyClients(STATUS_START, "Measurement started");
         Serial.println("Measurement started");
         start_event = false;
     }
@@ -102,7 +103,7 @@ void loop()
     // Virheilmoitusten käsittely
     if (!errorMessage.isEmpty() && !measuring)
     {
-        notifyClients(STATUS_ERROR, 0, 0, errorMessage);
+        notifyClients(STATUS_ERROR, errorMessage);
         errorMessage = "";
         notifyClients(STATUS_IDLE);
     }
@@ -116,13 +117,16 @@ void loop()
             sum += mag_buf[i];
         float mag_avg = n ? sum / n : 0.0f;
 
-        notifyClients(STATUS_RESULT, mag_avg, (end_time - start_time) / 1000.0f);
+        queueResult(mag_avg, (end_time - start_time) / 1000.0f);
         notifyClients(STATUS_IDLE);
 
         mag_clear();
         start_time = 0;
         end_time = 0;
     }
+
+    // Kuittaamattomien tulosten lähetys
+    sendPendingResults();
 
     // Kiihtyvyysarvojen tallennus mittauksen aikana + IMU-kalibraatiotilan seuranta
     float x, y, z;
@@ -138,7 +142,7 @@ void loop()
         if (accuracy != last_imu_accuracy)
         {
             last_imu_accuracy = accuracy;
-            notifyClients(STATUS_IMU_STATUS, 0, 0, "", accuracy);
+            notifyClients(STATUS_IMU_STATUS, "", accuracy);
         }
     }
 }

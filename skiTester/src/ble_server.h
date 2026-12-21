@@ -1,12 +1,19 @@
 #ifndef BLE_SERVER_H
 #define BLE_SERVER_H
 
-// Public API: same signature as before.
+// Lähettää tilaviestin kerran, jos puhelin on yhdistetty. Tulokset: queueResult().
 void notifyClients(StatusCode status,
-                   float mag_avg = 0.0f,
-                   float total = 0.0f,
                    const String& message = "",
                    int imu_cal = 0);
+
+// Lisää tuloksen jonoon; se lähetetään uudelleen, kunnes puhelin kuittaa sen.
+void queueResult(float mag_avg, float total);
+
+// Lähettää jonon ensimmäisen tuloksen tarvittaessa. Kutsu joka loop()-kierroksella.
+void sendPendingResults();
+
+// Hylkää kaikki lähettämättömät tulokset.
+void clearPendingResults();
 
 // Call this once from setup()
 void initBLE();

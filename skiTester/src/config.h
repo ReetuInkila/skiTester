@@ -24,6 +24,10 @@ enum StatusCode : uint8_t {
 #define max_measurement_time 30 // Maksimi mittausaika sekunteina
 #define measurement_interval 100 // Mittaustaajuus hertzeinä
 
+// Kuittaamattomien tulosten jono ja uudelleenlähetyksen väli
+#define RESULT_QUEUE_SIZE 200
+#define RESULT_RETRY_MS 2000
+
 // Viesti puskurin maksimi pituus
 #define MSG_LIMIT 200
 

@@ -91,6 +91,7 @@ struct MeasurementView: View {
         }
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
+            ResultNotification.requestPermission()
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false

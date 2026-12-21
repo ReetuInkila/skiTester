@@ -138,6 +138,7 @@ struct SettingsView: View {
         )
 
         store.state.order = buildOrder()
+        store.state.startedAt = Date()
         store.state.navigation = .measure
     }
 

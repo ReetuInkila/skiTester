@@ -24,15 +24,26 @@ final class AppStore: ObservableObject {
         state = loaded
     }
 
-    /// Stores a result for the next run in the order. Ignored unless a measurement is open.
+    /// Stores a result for the next run in the order.
+    /// Ignored when no measurement is open, when the run was measured before the current
+    /// measurement was set up, or when the tester resends a packet that was already handled.
     @discardableResult
-    func recordResult(magAvg: Double, time: Double) -> Bool {
-        guard state.navigation == .measure, let run = state.currentOrder else { return false }
-
+    func recordResult(magAvg: Double, time: Double, packet: String? = nil, measuredAt: Date = Date()) -> Bool {
         var next = state
+        if let packet {
+            var handled = next.handledPackets ?? []
+            guard !handled.contains(packet) else { return false }
+            handled.append(packet)
+            next.handledPackets = handled.suffix(50)
+        }
+        defer { state = next }
+
+        guard next.navigation == .measure, let run = next.currentOrder,
+              measuredAt >= next.startedAt ?? .distantPast
+        else { return false }
+
         next.results.append(ResultModel(name: run.name, round: run.round, mag_avg: magAvg, time: time))
         if next.currentOrder == nil { next.navigation = .results }
-        state = next
         return true
     }
 }

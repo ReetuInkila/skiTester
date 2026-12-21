@@ -31,9 +31,10 @@ final class MeasurementSession: ObservableObject {
             let status = StatusCode(rawValue: statusRaw)
         else { return }
 
-        // The firmware expects an ACK for every packet carrying an id.
-        if let id = json["id"] {
-            ble.sendAck(id: id)
+        // ACK every packet carrying an id, but only after it has been handled: the tester
+        // discards a result once it is acknowledged.
+        defer {
+            if let id = json["id"] { ble.sendAck(id: id) }
         }
 
         switch status {
@@ -46,12 +47,7 @@ final class MeasurementSession: ObservableObject {
             haptics.notificationOccurred(.error)
 
         case .result:
-            haptics.notificationOccurred(.error)
-            let recorded = store.recordResult(
-                magAvg: json["mag_avg"] as? Double ?? 0,
-                time: json["time"] as? Double ?? 0
-            )
-            if recorded { statusText = "Mittaus valmis" }
+            handleResult(json)
 
         case .error:
             statusText = "Virhe: \(json["message"] as? String ?? "Tuntematon virhe")"
@@ -60,6 +56,28 @@ final class MeasurementSession: ObservableObject {
         case .imuStatus:
             statusText = "IMU kalibraatio: \(json["imu_cal"] as? Int ?? 0)"
             haptics.notificationOccurred(.warning)
+        }
+    }
+
+    private func handleResult(_ json: [String: Any]) {
+        var packet: String?
+        if let boot = json["boot"] as? Int, let id = json["id"] as? Int {
+            packet = "\(boot)-\(id)"
+        }
+        let age = json["age"] as? Double ?? 0
+
+        let recorded = store.recordResult(
+            magAvg: json["mag_avg"] as? Double ?? 0,
+            time: json["time"] as? Double ?? 0,
+            packet: packet,
+            measuredAt: Date(timeIntervalSinceNow: -age)
+        )
+        guard recorded else { return }
+
+        statusText = "Mittaus valmis"
+        haptics.notificationOccurred(.error)
+        if UIApplication.shared.applicationState != .active {
+            ResultNotification.show(for: store.state)
         }
     }
 }

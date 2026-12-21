@@ -30,6 +30,12 @@ struct AppState: Codable {
     var currentRound: Int = 0
     var currentPair: Int = 0
 
+    // Optional so that states saved by older versions still decode.
+    /// When the current measurement was set up; older results from the tester are ignored.
+    var startedAt: Date? = nil
+    /// Recently handled result packets ("boot-id"), to recognise resent ones.
+    var handledPackets: [String]? = nil
+
     /// Next run to measure, or nil when every run has a result.
     var currentOrder: OrderItem? {
         order.indices.contains(results.count) ? order[results.count] : nil

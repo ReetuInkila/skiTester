@@ -12,6 +12,7 @@ struct SkiTesterAppApp: App {
     @StateObject private var store: AppStore
     @StateObject private var ble: BLEManager
     @StateObject private var session: MeasurementSession
+    @Environment(\.scenePhase) private var scenePhase
     @State private var isInfoVisible = false
     @State private var splashVisible = true
 
@@ -74,6 +75,9 @@ struct SkiTesterAppApp: App {
                         splashVisible = false
                     }
                 }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { ResultNotification.clear() }
             }
         }
     }
