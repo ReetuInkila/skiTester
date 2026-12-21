@@ -24,6 +24,7 @@ Versio 3.2, koko 42 × 66 mm, 2 kerrosta.
 |---|---|---|---|---|
 | U1 | 1 | DFRobot FireBeetle 2 ESP32-E | Piikkirimat alapuolelle | [DFR0654-F](https://www.digikey.com/en/products/detail/dfrobot/DFR0654-F/13978505) (piikkirimat juotettu) tai [DFR0654](https://www.digikey.com/en/products/detail/dfrobot/DFR0654/13978504) (ilman) |
 | U2 | 1 | Adafruit BNO085 (tuotenumero 4754) | Piikkirimat alapuolelle. VIN-pinni levyn VIN-merkinnän kohdalle | [4754](https://www.digikey.com/en/products/detail/adafruit-industries-llc/4754/13426653) |
+| U1, U2 | 1–2 | Uros-uros-piikkirima 1×40, katkottava, 2,54 mm | Juotetaan moduuleihin. BNO085: 2 × 6 pinniä. FireBeetle ilman valmiita rimoja: lisäksi 18 + 14 pinniä, jolloin rimoja tarvitaan 2 | [PREC040SAAN-RC](https://www.digikey.com/en/products/detail/sullins-connector-solutions/PREC040SAAN-RC/2774814) |
 
 ### Levyn ulkopuoliset osat
 
