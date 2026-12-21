@@ -1,7 +1,7 @@
 # SkiTester-piirilevy
 
 Emolevy FireBeetle 2 ESP32-E:lle, BNO085-kiihtyvyysanturille ja magneettianturille.
-Versio 3.3, koko 42 × 66 mm, 2 kerrosta.
+Versio 3.4, koko 36 × 66 mm, 2 kerrosta.
 
 ## Osalista
 
@@ -37,7 +37,7 @@ Versio 3.3, koko 42 × 66 mm, 2 kerrosta.
 | 1 | JST PHR-3 -kotelo | Ulkoisen anturin johtoihin (J2) | [PHR-3](https://www.digikey.com/en/products/detail/jst-sales-america-inc/PHR-3/527357) |
 | 3 | Valmis johto PH-liittimillä, 15 cm | Liitin molemmissa päissä: katkaise keskeltä, niin saat 6 johtoa. Tarvitset 2 katkaisimelle ja 3 anturille | [ASPHSPH24K152](https://www.digikey.com/en/products/detail/jst-sales-america-inc/ASPHSPH24K152/6009458) tai [SPH-002T-P0.5S](https://www.digikey.com/en/products/detail/jst-sales-america-inc/SPH-002T-P0-5S/527359) (5 kpl, vaatii puristuspihdit) |
 | 1 | LiPo-akku, 1 kenno, 3,7 V | FireBeetlen akkuliittimeen, **ei koskaan J1:een**. Tarkista napaisuus ennen kytkemistä | – |
-| 4 | M3-ruuvi ja korotusholkki | Levyn alle jätettävä tilaa BNO085:lle, arviolta 14 mm | [970160365](https://www.digikey.com/en/products/detail/w%C3%BCrth-elektronik/970160365/9488716) (holkki 16 mm, muovia) |
+| 4 | M3-ruuvi ja korotusholkki | Levyn alle jätettävä tilaa BNO085:lle, arviolta 14 mm. Vasemman reunan ruuvit jäävät FireBeetlen alle: kiinnitä ne ennen FireBeetleä, kannan korkeus enintään noin 3 mm | [970160365](https://www.digikey.com/en/products/detail/w%C3%BCrth-elektronik/970160365/9488716) (holkki 16 mm, muovia) |
 
 DigiKey-linkit on haettu 21.12.2026. Tarkista saatavuus, hinta ja pakkaustapa ennen tilaamista.
 Valitse pienille osille pakkaustavaksi "Cut Tape", jotta voit tilata yksittäisiä kappaleita.
