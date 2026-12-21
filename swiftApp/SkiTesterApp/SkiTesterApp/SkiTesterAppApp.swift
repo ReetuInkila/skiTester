@@ -9,10 +9,22 @@ import SwiftUI
 
 @main
 struct SkiTesterAppApp: App {
-    @StateObject private var store = AppStore()
-    @StateObject private var ble = BLEManager()
+    @StateObject private var store: AppStore
+    @StateObject private var ble: BLEManager
+    @StateObject private var session: MeasurementSession
     @State private var isInfoVisible = false
     @State private var splashVisible = true
+
+    init() {
+        // Created here, not lazily by a view: when iOS relaunches the app in the background
+        // for a Bluetooth event there may be no UI, but BLE must be restored immediately.
+        let store = AppStore()
+        let ble = BLEManager()
+        let session = MeasurementSession(store: store, ble: ble)
+        _store = StateObject(wrappedValue: store)
+        _ble = StateObject(wrappedValue: ble)
+        _session = StateObject(wrappedValue: session)
+    }
 
     @ViewBuilder
     private var rootView: some View {
@@ -49,6 +61,7 @@ struct SkiTesterAppApp: App {
                     }
                     .environmentObject(store)
                     .environmentObject(ble)
+                    .environmentObject(session)
                     .preferredColorScheme(.light)
                     .sheet(isPresented: $isInfoVisible) {
                         InfoView(isPresented: $isInfoVisible)
@@ -61,7 +74,6 @@ struct SkiTesterAppApp: App {
                         splashVisible = false
                     }
                 }
-                store.state.navigation = .start
             }
         }
     }

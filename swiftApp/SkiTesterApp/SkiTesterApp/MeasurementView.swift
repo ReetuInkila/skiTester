@@ -12,22 +12,14 @@ import Combine
 struct MeasurementView: View {
     @EnvironmentObject var store: AppStore
     @EnvironmentObject private var ble: BLEManager
+    @EnvironmentObject private var session: MeasurementSession
 
-    @State private var serverState: String = "Yhdistetään..."
     @State private var showRetry: Bool = false
     @State private var disconnectedSince: Date? = nil
 
-    private let generator = UINotificationFeedbackGenerator()
-
-    /// Next measurement position; derived from saved results so "Jatka edellistä" resumes correctly.
-    private var index: Int { store.state.results.count }
-
-    private var currentOrder: OrderItem? {
-        store.state.order.indices.contains(index) ? store.state.order[index] : nil
-    }
-
+    private var currentOrder: OrderItem? { store.state.currentOrder }
     private var totalRounds: Int { store.state.order.count }
-    private var currentRoundIndex: Int { min(index + 1, max(totalRounds, 1)) }
+    private var currentRoundIndex: Int { min(store.state.results.count + 1, max(totalRounds, 1)) }
 
     var body: some View {
         VStack {
@@ -74,7 +66,7 @@ struct MeasurementView: View {
                         Circle()
                             .fill(ble.isConnected ? Color.green : Color.red)
                             .frame(width: 8, height: 8)
-                        Text(serverState)
+                        Text(session.statusText)
                             .font(.footnote)
                             .foregroundColor(.primary)
                     }
@@ -98,15 +90,11 @@ struct MeasurementView: View {
             }
         }
         .onAppear {
-            // BLE is started at app launch so the connection persists across views.
             UIApplication.shared.isIdleTimerDisabled = true
-            generator.prepare()
-            ble.onTextMessage = handleMessage
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
         }
-        .onReceive(ble.$stateText) { serverState = $0 }
         .onReceive(ble.$isConnected) { connected in
             showRetry = false
             disconnectedSince = connected ? nil : Date()
@@ -115,59 +103,6 @@ struct MeasurementView: View {
             // Offer a manual retry after 5 s without a connection.
             if let since = disconnectedSince, Date().timeIntervalSince(since) > 5 {
                 showRetry = true
-            }
-        }
-    }
-
-    private func handleMessage(_ text: String) {
-        guard
-            let data = text.data(using: .utf8),
-            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let statusRaw = json["status"] as? Int,
-            let status = StatusCode(rawValue: statusRaw)
-        else { return }
-
-        // The firmware expects an ACK for every packet carrying an id.
-        if let id = json["id"] {
-            ble.sendAck(id: id)
-        }
-
-        DispatchQueue.main.async {
-            switch status {
-            case .idle:
-                serverState = "Valmiustila"
-                generator.notificationOccurred(.warning)
-
-            case .start:
-                serverState = "Mittaus käynnissä"
-                generator.notificationOccurred(.error)
-
-            case .result:
-                generator.notificationOccurred(.error)
-                guard let orderItem = currentOrder else { return }
-
-                store.state.results.append(ResultModel(
-                    name: orderItem.name,
-                    round: orderItem.round,
-                    mag_avg: json["mag_avg"] as? Double ?? 0,
-                    time: json["time"] as? Double ?? 0
-                ))
-                Storage.save(store.state)
-                serverState = "Mittaus valmis"
-
-                if index == store.state.order.count {
-                    store.state.navigation = .results
-                }
-
-            case .error:
-                let msg = json["message"] as? String ?? "Tuntematon virhe"
-                serverState = "Virhe: \(msg)"
-                generator.notificationOccurred(.error)
-
-            case .imuStatus:
-                let cal = json["imu_cal"] as? Int ?? 0
-                serverState = "IMU kalibraatio: \(cal)"
-                generator.notificationOccurred(.warning)
             }
         }
     }

@@ -53,14 +53,17 @@ final class BLEManager: NSObject, ObservableObject {
 
     // MARK: - Control
 
+    /// Drops any pending connection and scans for the tester.
     func start() {
         guard central.state == .poweredOn else {
             stateText = "BLE: Bluetooth ei päällä"
             return
         }
 
+        let previous = peripheral
         isConnecting = false
         resetConnectionState()
+        if let previous { central.cancelPeripheralConnection(previous) }
 
         central.stopScan()
         stateText = "BLE: skannataan"
@@ -99,6 +102,18 @@ final class BLEManager: NSObject, ObservableObject {
 
     // MARK: - Private helpers
 
+    /// Continues with a peripheral handed back by iOS after a background relaunch.
+    private func resume(_ peripheral: CBPeripheral) {
+        if peripheral.state == .connected {
+            isConnected = true
+            stateText = "BLE: yhdistetty"
+            // Characteristics must be looked up again before ACKs can be written.
+            peripheral.discoverServices([serviceUUID])
+        } else {
+            connect(to: peripheral)
+        }
+    }
+
     /// Exact case-insensitive match against the fixed device name ("SkiTester-1").
     private func matchesTargetName(_ name: String?) -> Bool {
         guard let name = name else { return false }
@@ -136,12 +151,16 @@ extension BLEManager: CBCentralManagerDelegate {
         switch central.state {
         case .poweredOn:
             stateText = "BLE: valmis"
-            // Auto-start scanning when Bluetooth becomes ready
-            if !isConnected && !isConnecting {
+            if let restored = peripheral {
+                resume(restored)
+            } else {
                 start()
             }
 
         case .poweredOff:
+            // Peripherals become invalid without a disconnect callback.
+            isConnecting = false
+            resetConnectionState()
             stateText = "BLE: Bluetooth pois"
 
         case .unauthorized:
@@ -151,6 +170,8 @@ extension BLEManager: CBCentralManagerDelegate {
             stateText = "BLE: ei tuettu"
 
         case .resetting:
+            isConnecting = false
+            resetConnectionState()
             stateText = "BLE: resetoidaan"
 
         case .unknown:
@@ -177,6 +198,7 @@ extension BLEManager: CBCentralManagerDelegate {
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         log("connected \(peripheral.identifier.uuidString)")
+        isConnecting = false
         isConnected = true
         stateText = "BLE: yhdistetty"
         peripheral.discoverServices([serviceUUID])
@@ -186,6 +208,7 @@ extension BLEManager: CBCentralManagerDelegate {
                         didFailToConnect peripheral: CBPeripheral,
                         error: Error?) {
         log("fail connect \(error?.localizedDescription ?? "nil")")
+        guard peripheral === self.peripheral else { return }
         isConnecting = false
         stateText = "BLE: yhteys epäonnistui"
         resetConnectionState()
@@ -196,10 +219,11 @@ extension BLEManager: CBCentralManagerDelegate {
                         didDisconnectPeripheral peripheral: CBPeripheral,
                         error: Error?) {
         log("disconnected \(error?.localizedDescription ?? "nil")")
-        isConnecting = false
-        stateText = "BLE: irti"
+        guard peripheral === self.peripheral else { return }
         resetConnectionState()
-        start()
+        // A pending connection never times out and, unlike scanning, completes
+        // promptly while the phone is locked.
+        connect(to: peripheral)
     }
 
     func centralManager(_ central: CBCentralManager, willRestoreState dict: [String : Any]) {
@@ -208,7 +232,7 @@ extension BLEManager: CBCentralManagerDelegate {
         if let restored = peripherals.last {
             peripheral = restored
             restored.delegate = self
-            isConnected = (restored.state == .connected)
+            // Continues in resume(_:) once Bluetooth reports .poweredOn.
         }
     }
 }
