@@ -34,7 +34,6 @@ volatile bool measuring = false;
 static uint8_t last_imu_accuracy = 255;
 
 // Funktioiden esikuvat
-void buzz();
 void mittaa();
 
 void setup()
@@ -44,10 +43,7 @@ void setup()
 
   // Pinnien asetukset
   pinMode(SENSOR_PIN, INPUT);                                          // Aseta anturipinni syötteeksi
-  pinMode(BUZZER_PIN, OUTPUT);                                         // Aseta summeripinni ulostuloksi
   attachInterrupt(digitalPinToInterrupt(SENSOR_PIN), mittaa, FALLING); // Liitä keskeytys anturipinniin
-
-  buzz(); // Soita merkkiääni alustuksen merkiksi
 
   // BNO08x anturin alustus SPI:llä
   if (!imuBegin())
@@ -157,10 +153,4 @@ void IRAM_ATTR mittaa()
     } 
     else end_time = t;
   }
-}
-
-// Soittaa summeria
-void buzz()
-{
-  tone(BUZZER_PIN, 800, 500);
 }
