@@ -30,7 +30,7 @@ Versio 3.2, koko 42 × 66 mm, 2 kerrosta.
 
 | Kpl | Osa | Huomioitavaa | DigiKey |
 |---|---|---|---|
-| 1 | Virtakatkaisin, 2-asentoinen (päälle/pois) | Kytkin kiinni = laite pois päältä | [RA1113112R](https://www.digikey.com/en/products/detail/e-switch/RA1113112R/3778055) (esimerkki, paneeliaukko 19,4 × 13,1 mm) |
+| 1 | Virtakatkaisin, pieni liukukytkin, runko n. 8,6 × 4,3 × 4,7 mm | Johdot **keskimmäiseen** ja toiseen reunimmaiseen pinniin, kolmas jää tyhjäksi. Kytkin kiinni = laite pois päältä | [OS102011MS2QN1](https://www.digikey.com/en/products/detail/c-k/OS102011MS2QN1/411602) |
 | 1 | JST PHR-2 -kotelo | Katkaisimen johtoihin (J1) | [PHR-2](https://www.digikey.com/en/products/detail/jst-sales-america-inc/PHR-2/608607) |
 | 1 | JST PHR-3 -kotelo | Ulkoisen anturin johtoihin (J2) | [PHR-3](https://www.digikey.com/en/products/detail/jst-sales-america-inc/PHR-3/527357) |
 | 3 | Valmis johto PH-liittimillä, 15 cm | Liitin molemmissa päissä: katkaise keskeltä, niin saat 6 johtoa. Tarvitset 2 katkaisimelle ja 3 anturille | [ASPHSPH24K152](https://www.digikey.com/en/products/detail/jst-sales-america-inc/ASPHSPH24K152/6009458) tai [SPH-002T-P0.5S](https://www.digikey.com/en/products/detail/jst-sales-america-inc/SPH-002T-P0-5S/527359) (5 kpl, vaatii puristuspihdit) |
