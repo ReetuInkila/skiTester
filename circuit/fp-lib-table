@@ -1,4 +1,0 @@
-(fp_lib_table
-  (version 7)
-  (lib (name "SkiTester")(type "KiCad")(uri "${KIPRJMOD}/SkiTester.pretty")(options "")(descr "SkiTester carrier parts"))
-)

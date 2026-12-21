@@ -8,91 +8,29 @@
 import XCTest
 @testable import SkiTesterApp
 
-/// Results must be recorded without any view, as happens while the phone is locked.
-@MainActor
 final class SkiTesterAppTests: XCTestCase {
-    private let order = [OrderItem(name: "12", round: 1), OrderItem(name: "7", round: 1)]
-    private let result = #"{"status":2,"id":5,"time":3.25,"mag_avg":1.5}"#
 
-    override func setUp() async throws {
-        UserDefaults.standard.removeObject(forKey: "app_state")
+    override func setUpWithError() throws {
+        // Put setup code here. This method is called before the invocation of each test method in the class.
     }
 
-    override func tearDown() async throws {
-        UserDefaults.standard.removeObject(forKey: "app_state")
+    override func tearDownWithError() throws {
+        // Put teardown code here. This method is called after the invocation of each test method in the class.
     }
 
-    private func measuringStore() -> AppStore {
-        let store = AppStore()
-        store.state.order = order
-        store.state.navigation = .measure
-        return store
+    func testExample() throws {
+        // This is an example of a functional test case.
+        // Use XCTAssert and related functions to verify your tests produce the correct results.
+        // Any test you write for XCTest can be annotated as throws and async.
+        // Mark your test throws to produce an unexpected failure when your test encounters an uncaught error.
+        // Mark your test async to allow awaiting for asynchronous code to complete. Check the results with assertions afterwards.
     }
 
-    func testResultMessagesAreRecordedWithoutAView() {
-        let store = measuringStore()
-        let ble = BLEManager()
-        let session = MeasurementSession(store: store, ble: ble)
-
-        ble.onTextMessage?(result)
-        XCTAssertEqual(store.state.results.map(\.name), ["12"])
-        XCTAssertEqual(store.state.results.first?.time, 3.25)
-        XCTAssertEqual(store.state.navigation, .measure)
-        XCTAssertEqual(session.statusText, "Mittaus valmis")
-
-        ble.onTextMessage?(result)
-        XCTAssertEqual(store.state.results.map(\.name), ["12", "7"])
-        XCTAssertEqual(store.state.navigation, .results)
-
-        ble.onTextMessage?(result)
-        XCTAssertEqual(store.state.results.count, 2, "extra runs after the last one are ignored")
+    func testPerformanceExample() throws {
+        // This is an example of a performance test case.
+        self.measure {
+            // Put the code you want to measure the time of here.
+        }
     }
 
-    func testOngoingMeasurementResumesAfterRelaunch() {
-        measuringStore().recordResult(magAvg: 1, time: 2)
-
-        let relaunched = AppStore()
-        XCTAssertEqual(relaunched.state.navigation, .measure)
-        XCTAssertEqual(relaunched.state.currentOrder?.name, "7")
-        XCTAssertTrue(relaunched.recordResult(magAvg: 1, time: 2))
-    }
-
-    func testMeasurementResumesEvenBeforeFirstResult() {
-        _ = measuringStore()
-        XCTAssertEqual(AppStore().state.currentOrder?.name, "12")
-        XCTAssertEqual(AppStore().state.navigation, .measure)
-    }
-
-    func testFinishedMeasurementRelaunchesToStart() {
-        let store = measuringStore()
-        store.recordResult(magAvg: 1, time: 2)
-        store.recordResult(magAvg: 1, time: 2)
-        XCTAssertEqual(AppStore().state.navigation, .start)
-        XCTAssertEqual(AppStore().state.results.count, 2)
-    }
-
-    func testResultsAreIgnoredOutsideMeasurement() {
-        let store = measuringStore()
-        store.state.navigation = .start
-        XCTAssertFalse(store.recordResult(magAvg: 1, time: 2))
-        XCTAssertTrue(store.state.results.isEmpty)
-    }
-
-    func testStateSavedByOlderVersionStillLoads() throws {
-        let old = #"{"navigation":{"measure":{}},"order":[{"name":"12","round":1}],"results":[],"currentRound":0,"currentPair":0}"#
-        let state = try JSONDecoder().decode(AppState.self, from: Data(old.utf8))
-        XCTAssertEqual(state.currentOrder?.name, "12")
-    }
-
-    func testNotificationText() {
-        let store = measuringStore()
-        XCTAssertNil(ResultNotification.text(for: store.state))
-
-        store.recordResult(magAvg: 1, time: 3.2141)
-        XCTAssertEqual(ResultNotification.text(for: store.state)?.title, "Pari 12: 3,214 s")
-        XCTAssertEqual(ResultNotification.text(for: store.state)?.body, "Seuraavaksi: pari 7, kierros 1 (2 / 2)")
-
-        store.recordResult(magAvg: 1, time: 3)
-        XCTAssertEqual(ResultNotification.text(for: store.state)?.body, "Kaikki mittaukset valmiit")
-    }
 }

@@ -29,11 +29,6 @@ struct AppState: Codable {
     var settings: SettingsData? = nil
     var currentRound: Int = 0
     var currentPair: Int = 0
-
-    /// Next run to measure, or nil when every run has a result.
-    var currentOrder: OrderItem? {
-        order.indices.contains(results.count) ? order[results.count] : nil
-    }
 }
 
 struct OrderItem: Codable {
