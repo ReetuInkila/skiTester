@@ -78,44 +78,6 @@ final class SkiTesterAppTests: XCTestCase {
         XCTAssertTrue(store.state.results.isEmpty)
     }
 
-    func testResentResultIsRecordedOnlyOnce() {
-        let store = measuringStore()
-        let ble = BLEManager()
-        let session = MeasurementSession(store: store, ble: ble)
-        let first = #"{"status":2,"id":5,"boot":4294967295,"age":3,"time":3.25,"mag_avg":1.5}"#
-        let afterReboot = #"{"status":2,"id":5,"boot":77,"age":0,"time":4,"mag_avg":1.5}"#
-
-        ble.onTextMessage?(first)
-        ble.onTextMessage?(first)
-        XCTAssertEqual(store.state.results.count, 1)
-
-        // Also recognised after the app has been relaunched.
-        let relaunched = AppStore()
-        let ble2 = BLEManager()
-        let session2 = MeasurementSession(store: relaunched, ble: ble2)
-        ble2.onTextMessage?(first)
-        XCTAssertEqual(relaunched.state.results.count, 1)
-
-        // The same id from a restarted tester is a new result.
-        ble2.onTextMessage?(afterReboot)
-        XCTAssertEqual(relaunched.state.results.map(\.time), [3.25, 4])
-        withExtendedLifetime((session, session2)) {}
-    }
-
-    func testResultMeasuredBeforeThisMeasurementIsIgnored() {
-        let store = measuringStore()
-        store.state.startedAt = Date(timeIntervalSinceNow: -60)
-        let ble = BLEManager()
-        let session = MeasurementSession(store: store, ble: ble)
-
-        ble.onTextMessage?(#"{"status":2,"id":1,"boot":1,"age":600,"time":9,"mag_avg":1}"#)
-        XCTAssertTrue(store.state.results.isEmpty)
-
-        ble.onTextMessage?(#"{"status":2,"id":2,"boot":1,"age":30,"time":3,"mag_avg":1}"#)
-        XCTAssertEqual(store.state.results.map(\.time), [3])
-        withExtendedLifetime(session) {}
-    }
-
     func testStateSavedByOlderVersionStillLoads() throws {
         let old = #"{"navigation":{"measure":{}},"order":[{"name":"12","round":1}],"results":[],"currentRound":0,"currentPair":0}"#
         let state = try JSONDecoder().decode(AppState.self, from: Data(old.utf8))

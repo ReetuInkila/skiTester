@@ -51,8 +51,6 @@ BLE features (device discovery, connect) require a physical device or a Mac targ
 
 **Message protocol** (JSON over the TX/RX characteristics, matched by `StatusCode` in `AppState.swift` and handled in `MeasurementSession.handleMessage`): `status` field drives a switch — `idle`(0)/`start`(1)/`result`(2, carries `mag_avg` + `time`)/`error`(3, carries `message`)/`imuStatus`(4, carries `imu_cal`). A `result` message appends a `ResultModel` for the next `OrderItem` (the measurement position is `results.count`, so "Jatka edellistä" resumes where it left off), and auto-navigates to `.results` once the order is exhausted. Results are ignored unless navigation is `.measure`.
 
-**Resent results:** the firmware resends each result until it is ACKed, so `handleMessage` ACKs only after the result is saved. `AppStore.recordResult` skips packets already handled (`boot`-`id`, kept in `handledPackets`) and runs measured before `startedAt` (from `age`). New `AppState` fields must be optional, or state saved by older versions fails to decode.
-
 **Notifications:** `ResultNotification` shows the latest result and next pair when the app isn't active; permission is requested when the measurement screen opens.
 
 **Test run flow**: `SettingsView` builds `store.state.order: [OrderItem]` — a boustrophedon (snake) sequence alternating ski-pair direction each round so consecutive measurements share a pair — then navigates to `.measure`. Ski pairs can be entered manually or via `QRScannerView`, which decodes either a JSON payload (`{"count":Int,"names":[String]}`) or falls back to loose numeric parsing from arbitrary QR text.
