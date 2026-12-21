@@ -1,7 +1,7 @@
 # SkiTester-piirilevy
 
 Emolevy FireBeetle 2 ESP32-E:lle, BNO085-kiihtyvyysanturille ja magneettianturille.
-Versio 3.2, koko 42 × 66 mm, 2 kerrosta.
+Versio 3.3, koko 42 × 66 mm, 2 kerrosta.
 
 ## Osalista
 
@@ -11,7 +11,9 @@ Versio 3.2, koko 42 × 66 mm, 2 kerrosta.
 |---|---|---|---|---|---|
 | U1 | 1 + 1 | Naaraspinnikanta 1×18 ja 1×14 | 2,54 mm | FireBeetlelle, levyn etupuolelle | [PPTC181LFBN-RC](https://www.digikey.com/en/products/detail/sullins-connector-solutions/PPTC181LFBN-RC/810156) (1×18), [PPTC141LFBN-RC](https://www.digikey.com/en/products/detail/sullins-connector-solutions/PPTC141LFBN-RC/810152) (1×14) |
 | U2 | 2 | Naaraspinnikanta 1×6 | 2,54 mm | BNO085:lle, levyn **takapuolelle** | [PPTC061LFBN-RC](https://www.digikey.com/en/products/detail/sullins-connector-solutions/PPTC061LFBN-RC/810145) |
-| U3 | 1 | Magneettianturi TMR1302S | SOT-23 | Jätä pois, jos käytät ulkoista anturia liittimessä J2 | [TMR1302S](https://www.digikey.com/en/products/detail/multidimension/TMR1302S/14301742) |
+| U3 | 1 | Magneettianturi TMR1302S | SOT-23 | Käytä vain yhtä anturia: U3, U4 tai J2 | [TMR1302S](https://www.digikey.com/en/products/detail/multidimension/TMR1302S/14301742) |
+| U4 | (1) | Magneettianturi TMR1302T | TO-92S, jalallinen | Vaihtoehto U3:lle. Viistottu etupuoli levyn viistojen kulmien puolelle | [TMR1302T (Newark)](https://www.newark.com/multi-dimension/tmr1302t/sensor-omnipolar-switch-5-5v-to/dp/56AC2249) |
+| C2 | (1) | Kondensaattori 100 nF, keraaminen | 0805 | Vain, jos käytät U4:ää. Sama osa kuin C1 | [C0805C104K5RACTU](https://www.digikey.com/en/products/detail/kemet/C0805C104K5RACTU/411169) |
 | C1 | 1 | Kondensaattori 100 nF, keraaminen | 0805 | Vähintään 10 V, X7R | [C0805C104K5RACTU](https://www.digikey.com/en/products/detail/kemet/C0805C104K5RACTU/411169) |
 | R1 | 1 | Vastus 1 kΩ | 0805 | LEDin etuvastus. 470 Ω, jos LED on liian himmeä | [RC0805FR-071KL](https://www.digikey.com/en/products/detail/yageo/RC0805FR-071KL/727444) (1 kΩ), [RC0805FR-07470RL](https://www.digikey.com/en/products/detail/yageo/RC0805FR-07470RL/730923) (470 Ω) |
 | D1 | 1 | LED, punainen, keltainen tai perinteinen vihreä | 3 mm, jalallinen | Pitkä jalka +-merkin puolelle | [WP710A10ID](https://www.digikey.com/en/products/detail/kingbright/WP710A10ID/2769809) (punainen) |
@@ -42,17 +44,23 @@ Valitse pienille osille pakkaustavaksi "Cut Tape", jotta voit tilata yksittäisi
 
 ## Magneettianturi
 
-Käytä **joko** levylle juotettua anturia (U3) **tai** ulkoista anturia (J2), ei koskaan
-molempia. Anturien lähdöt ovat samassa johdossa ja häiritsisivät toisiaan.
+Käytä vain **yhtä** anturia kerrallaan: U3, U4 **tai** J2. Anturien lähdöt ovat samassa
+johdossa ja häiritsisivät toisiaan.
 
 - **U3:** tunnistaa magneettikentän levyn pitkän sivun suuntaan (nuoli levyssä).
+- **U4:** tunnistaa kentän jalkojensa suuntaan. Pystyssä se tunnistaa kentän kohtisuoraan
+  levyä vastaan. Jalat taivuttamalla suunnan voi kääntää levyn suuntaiseksi. Juota myös C2.
 - **J2:** anturin voi asentaa johdon päähän mihin asentoon tahansa.
 
-| J2:n pinni | Merkintä levyssä | Signaali | TMR1302S:n pinni |
-|---|---|---|---|
-| 1 (neliö) | + | 3,3 V | 1 (VCC) |
-| 2 | S | Lähtö (IO22) | 2 (OUT) |
-| 3 | - | GND | 3 (GND) |
+| J2:n pinni | Merkintä levyssä | Signaali | TMR1302S (SOT-23) | TMR1302T (TO-92S) |
+|---|---|---|---|---|
+| 1 (neliö) | + | 3,3 V | 1 (VCC) | 3 (VCC) |
+| 2 | S | Lähtö (IO22) | 2 (OUT) | 1 (OUT) |
+| 3 | - | GND | 3 (GND) | 2 (GND) |
+
+TO-92S-kotelon pinnit numeroidaan vasemmalta oikealle, kun merkitty puoli on itseen päin ja
+jalat alaspäin. Järjestys on **eri kuin SOT-23-kotelossa**. Muiden valmistajien TO-92S-antureissa
+järjestys voi olla toinen, joten tarkista se datalehdestä ennen juottamista.
 
 Juota ulkoisen anturin viereen 100 nF:n kondensaattori plussan ja GND:n väliin.
 
