@@ -1,7 +1,7 @@
 # SkiTester-piirilevy
 
 Emolevy FireBeetle 2 ESP32-E:lle, BNO085-kiihtyvyysanturille ja magneettianturille.
-Versio 3, koko 42 × 66 mm, 2 kerrosta.
+Versio 3.1, koko 42 × 66 mm, 2 kerrosta.
 
 ## Osalista
 
@@ -16,7 +16,6 @@ Versio 3, koko 42 × 66 mm, 2 kerrosta.
 | R1 | 1 | Vastus 1 kΩ | 0805 | LEDin etuvastus. 470 Ω, jos LED on liian himmeä |
 | D1 | 1 | LED, punainen, keltainen tai perinteinen vihreä | 3 mm, jalallinen | Pitkä jalka +-merkin puolelle |
 | J1 | 1 | Liitin JST B2B-XH-A | XH, 2 pinniä, 2,5 mm | Virtakatkaisimelle |
-| J2 | 1 | Piikkirima 1×2 | 2,54 mm | Summerille |
 
 ### Moduulit
 
@@ -31,7 +30,6 @@ Versio 3, koko 42 × 66 mm, 2 kerrosta.
 |---|---|---|
 | 1 | Virtakatkaisin, 2-asentoinen (päälle/pois) | Kytkin kiinni = laite pois päältä |
 | 1 | JST XHP-2 -kotelo ja 2 XH-puristusliitintä | Katkaisimen johtoihin. Myös valmis 2-pinninen XH-johto käy |
-| 1 | Passiivinen pietsosummeri | J2: neliön muotoinen pinni = signaali, toinen = GND |
 | 1 | LiPo-akku, 1 kenno, 3,7 V | FireBeetlen akkuliittimeen. Tarkista napaisuus ennen kytkemistä |
 | 4 | M3-ruuvi ja korotusholkki | Levyn alle jätettävä tilaa BNO085:lle, arviolta 14 mm |
 

@@ -118,7 +118,7 @@
   (symbol "Conn_01x02" (exclude_from_sim no) (in_bom yes) (on_board yes)
     (property "Reference" "J" (at 0 2.54 0) (effects (font (size 1.27 1.27))))
     (property "Value" "Conn_01x02" (at 0 -5.08 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "SkiTester:PinHeader_1x02_P2.54mm" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Footprint" "SkiTester:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Description" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (symbol "Conn_01x02_0_1" (rectangle (start -1.27 1.27) (end 1.27 -3.81) (stroke (width 0.254) (type default)) (fill (type background))))
