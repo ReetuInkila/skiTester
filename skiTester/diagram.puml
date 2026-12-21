@@ -12,7 +12,6 @@ activate Device
 
 Device -> Device : Alusta IMU
 Device -> Device : Alusta BLE
-Device -> Device : Alusta Summeri
 Device -> Device : Alusta Hall-anturille keskeytyskäsittelijä
 
 Device --> App : BLE mainostus

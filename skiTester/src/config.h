@@ -11,8 +11,7 @@ enum StatusCode : uint8_t {
   STATUS_ERROR      = 3,
   STATUS_IMU_STATUS = 4
 };
-// Pinnit summerille ja anturille
-#define BUZZER_PIN 13
+// Anturin pinni
 #define SENSOR_PIN 22
 
 // BNO08X pinnimääritykset
