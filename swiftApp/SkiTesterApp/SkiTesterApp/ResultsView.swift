@@ -3,6 +3,7 @@ import SwiftUI
 struct ResultsView: View {
     @EnvironmentObject var store: AppStore
     @State private var expandedNames: Set<String> = []
+    @State private var pendingDelete: Int? = nil
 
     private let dateString = DateFormatter.localizedString(
         from: Date(),
@@ -55,14 +56,23 @@ struct ResultsView: View {
 
                         // Kierrokset
                         if expandedNames.contains(name) {
-                            ForEach(results.indices, id: \.self) { i in
-                                let r = results[i]
+                            ForEach(resultIndices[name] ?? [], id: \.self) { i in
+                                let r = store.state.results[i]
                                 HStack {
                                     Text("Kierros \(r.round)")
                                     Spacer()
                                     Text(fmt(r.time))
                                     Spacer()
                                     Text(fmt(r.mag_avg))
+                                    Button {
+                                        pendingDelete = i
+                                    } label: {
+                                        Image(systemName: "trash")
+                                            .foregroundColor(.red)
+                                    }
+                                    .buttonStyle(.borderless)
+                                    .padding(.leading, 8)
+                                    .accessibilityLabel("Poista kierros \(r.round)")
                                 }
                                 .padding(.horizontal)
                                 .padding(.vertical, 6)
@@ -84,12 +94,39 @@ struct ResultsView: View {
             }
         }
         .background(Color(.systemGroupedBackground))
+        .alert(
+            "Poistetaanko tulos?",
+            isPresented: Binding(
+                get: { pendingDelete != nil },
+                set: { if !$0 { pendingDelete = nil } }
+            ),
+            presenting: pendingDelete
+        ) { i in
+            Button("Poista", role: .destructive) {
+                pendingDelete = nil
+                store.deleteResult(at: i)
+                // The freed slot is measured next.
+                store.state.navigation = .measure
+                Storage.save(store.state)
+            }
+            Button("Peruuta", role: .cancel) { pendingDelete = nil }
+        } message: { i in
+            if store.state.results.indices.contains(i) {
+                let r = store.state.results[i]
+                Text("\(r.name), kierros \(r.round). Myöhemmät tulokset siirtyvät yhden paikan aiemmaksi, ja palaat mittaukseen mittaamaan puuttuvan kierroksen.")
+            }
+        }
     }
 
     // MARK: - Data
 
     private var groupedResults: [String: [ResultModel]] {
         Dictionary(grouping: store.state.results, by: \.name)
+    }
+
+    /// Positions in `store.state.results` for each pair name, in measurement order.
+    private var resultIndices: [String: [Int]] {
+        Dictionary(grouping: store.state.results.indices, by: { store.state.results[$0].name })
     }
 
     private var settings: SettingsData? { store.state.settings }
