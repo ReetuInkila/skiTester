@@ -27,6 +27,8 @@ final class BLEManager: NSObject, ObservableObject {
 
     @Published var stateText: String = "BLE: ei aloitettu"
     @Published var isConnected: Bool = false
+    /// Device battery charge in percent; nil until the device has reported it.
+    @Published var batteryLevel: Int? = nil
 
     var onTextMessage: ((String) -> Void)?
 
@@ -35,6 +37,9 @@ final class BLEManager: NSObject, ObservableObject {
     private let serviceUUID = CBUUID(string: "6E400001-B5A3-F393-E0A9-E50E24DCCA9E")
     private let rxUUID      = CBUUID(string: "6E400002-B5A3-F393-E0A9-E50E24DCCA9E")
     private let txUUID      = CBUUID(string: "6E400003-B5A3-F393-E0A9-E50E24DCCA9E")
+    // Standard Battery Service / Battery Level
+    private let batteryServiceUUID = CBUUID(string: "180F")
+    private let batteryLevelUUID   = CBUUID(string: "2A19")
     private let targetDeviceName = "SkiTester-1"
 
     // MARK: - CoreBluetooth
@@ -114,6 +119,7 @@ final class BLEManager: NSObject, ObservableObject {
         rxChar = nil
         txChar = nil
         isConnected = false
+        batteryLevel = nil
     }
 
     /// Continues with a peripheral handed back by state restoration.
@@ -124,7 +130,7 @@ final class BLEManager: NSObject, ObservableObject {
         }
         isConnected = true
         stateText = "BLE: yhdistetty"
-        peripheral.discoverServices([serviceUUID])
+        peripheral.discoverServices([serviceUUID, batteryServiceUUID])
     }
 
     private func write(_ payload: [String: Any]) {
@@ -202,7 +208,7 @@ extension BLEManager: CBCentralManagerDelegate {
         isConnecting = false
         isConnected = true
         stateText = "BLE: yhdistetty"
-        peripheral.discoverServices([serviceUUID])
+        peripheral.discoverServices([serviceUUID, batteryServiceUUID])
     }
 
     func centralManager(_ central: CBCentralManager,
@@ -249,6 +255,10 @@ extension BLEManager: CBPeripheralDelegate {
         if let service = services.first(where: { $0.uuid == serviceUUID }) {
             peripheral.discoverCharacteristics([rxUUID, txUUID], for: service)
         }
+        // Missing on older firmware; the app then simply shows no battery level.
+        if let service = services.first(where: { $0.uuid == batteryServiceUUID }) {
+            peripheral.discoverCharacteristics([batteryLevelUUID], for: service)
+        }
     }
 
     func peripheral(_ peripheral: CBPeripheral,
@@ -257,6 +267,14 @@ extension BLEManager: CBPeripheralDelegate {
         log("characteristics \(service.characteristics?.map{$0.uuid.uuidString} ?? [])")
         guard error == nil else { return }
         guard let chars = service.characteristics else { return }
+
+        if service.uuid == batteryServiceUUID {
+            if let battery = chars.first(where: { $0.uuid == batteryLevelUUID }) {
+                peripheral.readValue(for: battery)
+                peripheral.setNotifyValue(true, for: battery)
+            }
+            return
+        }
 
         for c in chars {
             if c.uuid == rxUUID { rxChar = c }
@@ -286,6 +304,14 @@ extension BLEManager: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral,
                     didUpdateValueFor characteristic: CBCharacteristic,
                     error: Error?) {
+        if error == nil, characteristic.uuid == batteryLevelUUID {
+            // Empty until the device has measured its battery.
+            if let percent = characteristic.value?.first, percent <= 100 {
+                batteryLevel = Int(percent)
+            }
+            return
+        }
+
         guard error == nil,
               characteristic.uuid == txUUID,
               let data = characteristic.value,

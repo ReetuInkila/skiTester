@@ -43,6 +43,7 @@ BLE features (device discovery, connect) require a physical device or a Mac targ
 
 **BLE transport layer (`BLEManager.swift`)** wraps CoreBluetooth as a UART-style link to the ESP32 firmware (NimBLE), matching `skiTester/src/ble_server.cpp`:
 - Service `6E400001-...`, RX characteristic `6E400002-...` (phone→device writes), TX `6E400003-...` (device→phone notify).
+- The device battery comes from the standard Battery Service (`180F`/`2A19`), not the JSON protocol; `batteryLevel` is nil while disconnected or with older firmware. Shown by `BatteryLabel` in `MeasurementView`.
 - Scans for the UART service and auto-connects to the device named exactly `SkiTester-1` (case-insensitive); there is no device-selection UI.
 - One app-wide `BLEManager` is created in `SkiTesterAppApp`, started at launch, and kept connected across screens; `SkiTesterAppApp.init` wires `onTextMessage` to `AppStore.handleMessage`, so results are recorded without any view on screen (phone locked).
 - Uses `CBCentralManagerOptionRestoreIdentifierKey` for state restoration; `willRestoreState` re-attaches the delegate and the link is resumed on `.poweredOn`. The manager must be created eagerly in `SkiTesterAppApp.init`, since a background relaunch may have no UI. After a disconnect a pending `connect` (not a scan) is used, because it also completes while the phone is locked.

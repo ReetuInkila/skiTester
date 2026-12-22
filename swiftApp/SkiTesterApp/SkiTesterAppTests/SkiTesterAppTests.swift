@@ -57,6 +57,13 @@ final class SkiTesterAppTests: XCTestCase {
         XCTAssertTrue(store.state.results.isEmpty)
     }
 
+    @MainActor
+    func testBatterySymbolsExist() throws {
+        for level in 0...100 {
+            XCTAssertNotNil(UIImage(systemName: BatteryLabel.symbolName(for: level)), "\(level)")
+        }
+    }
+
     func testExample() throws {
         // This is an example of a functional test case.
         // Use XCTAssert and related functions to verify your tests produce the correct results.

@@ -17,6 +17,7 @@ static const NimBLEUUID RX_UUID     ("6E400002-B5A3-F393-E0A9-E50E24DCCA9E"); //
 static NimBLEServer* pServer = nullptr;
 static NimBLECharacteristic* pTx = nullptr;
 static NimBLECharacteristic* pRx = nullptr;
+static NimBLECharacteristic* pBattery = nullptr;
 
 static volatile bool bleClientConnected = false;
 
@@ -108,6 +109,18 @@ bool consumeClearRequest() {
   return true;
 }
 
+void setBatteryLevel(uint8_t percent) {
+  if (pBattery == nullptr) return;
+
+  // Ilmoita vain muutoksista; yhdistävä puhelin lukee nykyisen arvon itse.
+  static int lastPercent = -1;
+  if (percent == lastPercent) return;
+  lastPercent = percent;
+
+  pBattery->setValue(&percent, 1);
+  if (bleClientConnected) pBattery->notify();
+}
+
 // Call this once from setup()
 void initBLE() {
   Serial.println("Starting BLE...");
@@ -132,6 +145,15 @@ void initBLE() {
   pRx->setCallbacks(new RxCallbacks());
 
   svc->start();
+
+  // Bluetoothin vakiomuotoinen Battery Service (0x180F) / Battery Level (0x2A19).
+  // Arvo on tyhjä, kunnes akku on mitattu.
+  NimBLEService* batterySvc = pServer->createService(NimBLEUUID((uint16_t)0x180F));
+  pBattery = batterySvc->createCharacteristic(
+      NimBLEUUID((uint16_t)0x2A19),
+      NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY
+  );
+  batterySvc->start();
 
   NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
 

@@ -14,6 +14,10 @@ enum StatusCode : uint8_t {
 // Anturin pinni
 #define SENSOR_PIN 22
 
+// Akun jännite FireBeetlen omalta jännitteenjakajalta (IO34 / A2, ADC1)
+#define BATTERY_PIN 34
+#define BATTERY_INTERVAL_MS 60000 // Akun mittausväli millisekunteina
+
 // BNO08X pinnimääritykset
 #define BNO08X_CS 25
 #define BNO08X_INT 26

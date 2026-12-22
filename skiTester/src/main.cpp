@@ -2,6 +2,7 @@
 #include "config.h"
 #include "imu_sensor.h"
 #include "ble_server.h"
+#include "battery.h"
 
 // Magneetin havaitsemisen aikaleimat
 volatile unsigned long start_time = 0;
@@ -119,6 +120,9 @@ void loop()
         start_time = 0;
         end_time = 0;
     }
+
+    // Akun varaus mitataan vain ajojen välissä
+    if (!measuring && !start_event && end_time == 0) updateBattery();
 
     // Kiihtyvyysarvojen tallennus mittauksen aikana + IMU-kalibraatiotilan seuranta
     float x, y, z;

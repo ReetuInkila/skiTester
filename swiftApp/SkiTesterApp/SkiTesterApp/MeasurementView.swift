@@ -103,6 +103,9 @@ struct MeasurementView: View {
                             .foregroundColor(.primary)
                     }
                     Spacer()
+                    if let level = ble.batteryLevel {
+                        BatteryLabel(level: level)
+                    }
                     if showRetry {
                         Button {
                             ble.start()
