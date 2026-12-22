@@ -10,10 +10,85 @@ import SwiftUI
 
 @MainActor
 final class AppStore: ObservableObject {
-    @Published var state: AppState
-    
+    @Published var state: AppState {
+        didSet {
+            // Persist screen changes so a background relaunch knows whether a
+            // measurement is in progress.
+            if oldValue.navigation != state.navigation {
+                Storage.save(state)
+            }
+        }
+    }
+
+    /// Latest connection or measurement status, shown in MeasurementView.
+    @Published var statusText: String = "Yhdistetään..."
+
     init() {
-        state = Storage.load() ?? AppState()
+        var loaded = Storage.load() ?? AppState()
+        // Resume an interrupted measurement (iOS may have relaunched the app in the
+        // background to deliver a result); otherwise begin at the start screen.
+        if loaded.navigation != .measure {
+            loaded.navigation = .start
+        }
+        state = loaded
+    }
+
+    /// Handles a message from the device. Lives here rather than in a view so that
+    /// results are recorded while the phone is locked and no UI is on screen.
+    func handleMessage(_ text: String) {
+        guard
+            state.navigation == .measure,
+            let json = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
+            let statusRaw = json["status"] as? Int,
+            let status = StatusCode(rawValue: statusRaw)
+        else { return }
+
+        switch status {
+        case .idle:
+            statusText = "Valmiustila"
+            MeasurementFeedback.haptic(.warning)
+
+        case .start:
+            statusText = "Mittaus käynnissä"
+            MeasurementFeedback.signal(title: "Mittaus käynnissä")
+
+        case .result:
+            // The next measurement position equals the number of saved results.
+            let index = state.results.count
+            guard state.order.indices.contains(index) else { return }
+            let item = state.order[index]
+            let time = json["time"] as? Double ?? 0
+
+            state.results.append(ResultModel(
+                name: item.name,
+                round: item.round,
+                mag_avg: json["mag_avg"] as? Double ?? 0,
+                time: time
+            ))
+            Storage.save(state)
+            statusText = "Mittaus valmis"
+
+            var body = "Pari \(item.name), kierros \(item.round): "
+                + time.formatted(.number.precision(.fractionLength(3))) + " s"
+            if state.order.indices.contains(index + 1) {
+                let next = state.order[index + 1]
+                body += "\nSeuraavaksi: \(next.name), kierros \(next.round)"
+            } else {
+                body += "\nKaikki mittaukset tehty"
+                state.navigation = .results
+            }
+            MeasurementFeedback.signal(title: "Mittaus valmis", body: body)
+
+        case .error:
+            let msg = json["message"] as? String ?? "Tuntematon virhe"
+            statusText = "Virhe: \(msg)"
+            MeasurementFeedback.signal(title: "Virhe", body: msg)
+
+        case .imuStatus:
+            let cal = json["imu_cal"] as? Int ?? 0
+            statusText = "IMU kalibraatio: \(cal)"
+            MeasurementFeedback.haptic(.warning)
+        }
     }
 
     /// Deletes a result. Every later result moves one position earlier and takes

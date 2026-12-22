@@ -59,6 +59,10 @@ final class BLEManager: NSObject, ObservableObject {
             return
         }
 
+        // Drop a pending reconnect so the scan can pick the device up afresh.
+        if let p = peripheral {
+            central.cancelPeripheralConnection(p)
+        }
         isConnecting = false
         resetConnectionState()
 
@@ -112,6 +116,17 @@ final class BLEManager: NSObject, ObservableObject {
         isConnected = false
     }
 
+    /// Continues with a peripheral handed back by state restoration.
+    private func resume(_ peripheral: CBPeripheral) {
+        guard peripheral.state == .connected else {
+            connect(to: peripheral)
+            return
+        }
+        isConnected = true
+        stateText = "BLE: yhdistetty"
+        peripheral.discoverServices([serviceUUID])
+    }
+
     private func write(_ payload: [String: Any]) {
         guard let p = peripheral, let rx = rxChar else { return }
         guard let data = try? JSONSerialization.data(withJSONObject: payload) else { return }
@@ -136,13 +151,18 @@ extension BLEManager: CBCentralManagerDelegate {
         switch central.state {
         case .poweredOn:
             stateText = "BLE: valmis"
-            // Auto-start scanning when Bluetooth becomes ready
-            if !isConnected && !isConnecting {
+            if let p = peripheral {
+                // Restored by iOS after a background relaunch: resume the link.
+                resume(p)
+            } else {
                 start()
             }
 
         case .poweredOff:
             stateText = "BLE: Bluetooth pois"
+            // Existing peripherals are invalid now; scan again once powered on.
+            isConnecting = false
+            resetConnectionState()
 
         case .unauthorized:
             stateText = "BLE: ei oikeuksia"
@@ -152,6 +172,8 @@ extension BLEManager: CBCentralManagerDelegate {
 
         case .resetting:
             stateText = "BLE: resetoidaan"
+            isConnecting = false
+            resetConnectionState()
 
         case .unknown:
             fallthrough
@@ -177,6 +199,7 @@ extension BLEManager: CBCentralManagerDelegate {
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         log("connected \(peripheral.identifier.uuidString)")
+        isConnecting = false
         isConnected = true
         stateText = "BLE: yhdistetty"
         peripheral.discoverServices([serviceUUID])
@@ -186,6 +209,7 @@ extension BLEManager: CBCentralManagerDelegate {
                         didFailToConnect peripheral: CBPeripheral,
                         error: Error?) {
         log("fail connect \(error?.localizedDescription ?? "nil")")
+        guard peripheral === self.peripheral else { return }
         isConnecting = false
         stateText = "BLE: yhteys epäonnistui"
         resetConnectionState()
@@ -196,10 +220,12 @@ extension BLEManager: CBCentralManagerDelegate {
                         didDisconnectPeripheral peripheral: CBPeripheral,
                         error: Error?) {
         log("disconnected \(error?.localizedDescription ?? "nil")")
-        isConnecting = false
-        stateText = "BLE: irti"
+        // Ignore disconnects we asked for ourselves (start/stop).
+        guard peripheral === self.peripheral else { return }
         resetConnectionState()
-        start()
+        // A pending connect never times out and completes even while the phone is
+        // locked, unlike scanning, which iOS throttles heavily in the background.
+        connect(to: peripheral)
     }
 
     func centralManager(_ central: CBCentralManager, willRestoreState dict: [String : Any]) {
@@ -208,7 +234,7 @@ extension BLEManager: CBCentralManagerDelegate {
         if let restored = peripherals.last {
             peripheral = restored
             restored.delegate = self
-            isConnected = (restored.state == .connected)
+            // The link is resumed in centralManagerDidUpdateState(.poweredOn).
         }
     }
 }
@@ -265,6 +291,12 @@ extension BLEManager: CBPeripheralDelegate {
               let data = characteristic.value,
               let text = String(data: data, encoding: .utf8)
         else { return }
+
+        // The firmware expects an ACK for every packet carrying an id.
+        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let id = json["id"] {
+            sendAck(id: id)
+        }
 
         onTextMessage?(text)
     }

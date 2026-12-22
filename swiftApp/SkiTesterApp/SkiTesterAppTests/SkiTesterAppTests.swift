@@ -18,6 +18,45 @@ final class SkiTesterAppTests: XCTestCase {
         // Put teardown code here. This method is called after the invocation of each test method in the class.
     }
 
+    @MainActor
+    private func makeStore(navigation: Route) -> AppStore {
+        var state = AppState()
+        state.navigation = navigation
+        state.order = [OrderItem(name: "12", round: 1), OrderItem(name: "34", round: 1)]
+        Storage.save(state)
+        return AppStore()
+    }
+
+    @MainActor
+    func testResultsAreRecordedAndSavedWithoutAView() throws {
+        let saved = Storage.load()
+        defer { Storage.save(saved ?? AppState()) }
+
+        // Launching with a measurement in progress resumes it.
+        let store = makeStore(navigation: .measure)
+        XCTAssertEqual(store.state.navigation, .measure)
+
+        store.handleMessage(#"{"status":2,"id":1,"time":3.25,"mag_avg":1.5}"#)
+        XCTAssertEqual(Storage.load()?.results.map(\.name), ["12"])
+        XCTAssertEqual(Storage.load()?.results.first?.time, 3.25)
+
+        store.handleMessage(#"{"status":2,"id":2,"time":3.5,"mag_avg":1.5}"#)
+        XCTAssertEqual(store.state.navigation, .results)
+        XCTAssertEqual(Storage.load()?.navigation, .results)
+        XCTAssertEqual(Storage.load()?.results.count, 2)
+    }
+
+    @MainActor
+    func testResultsAreIgnoredOutsideMeasurement() throws {
+        let saved = Storage.load()
+        defer { Storage.save(saved ?? AppState()) }
+
+        let store = makeStore(navigation: .results)
+        XCTAssertEqual(store.state.navigation, .start)
+        store.handleMessage(#"{"status":2,"id":1,"time":3.25,"mag_avg":1.5}"#)
+        XCTAssertTrue(store.state.results.isEmpty)
+    }
+
     func testExample() throws {
         // This is an example of a functional test case.
         // Use XCTAssert and related functions to verify your tests produce the correct results.
