@@ -2,3 +2,5 @@
 .vscode/settings.json
 **/.DS_Store
 swiftApp/SkiTesterApp/SkiTesterApp.xcodeproj/
+circuit/.history/
+circuit/*.lck
