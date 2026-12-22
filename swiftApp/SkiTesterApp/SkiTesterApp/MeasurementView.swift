@@ -16,6 +16,7 @@ struct MeasurementView: View {
     @State private var serverState: String = "Yhdistetään..."
     @State private var showRetry: Bool = false
     @State private var disconnectedSince: Date? = nil
+    @State private var pendingDelete: Int? = nil
 
     private let generator = UINotificationFeedbackGenerator()
 
@@ -51,8 +52,8 @@ struct MeasurementView: View {
             }
             .padding(.horizontal)
 
-            ScrollView {
-                ForEach(Array(store.state.results.enumerated().reversed()), id: \.offset) { _, r in
+            List {
+                ForEach(Array(store.state.results.enumerated().reversed()), id: \.offset) { i, r in
                     HStack {
                         Text(r.name)
                         Spacer()
@@ -62,9 +63,35 @@ struct MeasurementView: View {
                         Spacer()
                         Text(r.time.formatted(.number.precision(.fractionLength(3))))
                     }
-                    .padding(.horizontal)
-                    .padding(.vertical, 4)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button(role: .destructive) {
+                            pendingDelete = i
+                        } label: {
+                            Label("Poista", systemImage: "trash")
+                        }
+                    }
                 }
+            }
+            .listStyle(.plain)
+        }
+        .alert(
+            "Poistetaanko tulos?",
+            isPresented: Binding(
+                get: { pendingDelete != nil },
+                set: { if !$0 { pendingDelete = nil } }
+            ),
+            presenting: pendingDelete
+        ) { i in
+            Button("Poista", role: .destructive) {
+                store.deleteResult(at: i)
+                pendingDelete = nil
+            }
+            Button("Peruuta", role: .cancel) { pendingDelete = nil }
+        } message: { i in
+            if store.state.results.indices.contains(i) {
+                let r = store.state.results[i]
+                Text("\(r.name), kierros \(r.round). Myöhemmät tulokset siirtyvät yhden paikan aiemmaksi.")
             }
         }
         .toolbar {
