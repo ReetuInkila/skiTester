@@ -21,9 +21,8 @@ FireBeetlen ollessa paikallaan.
 | U3 | 1 | Magneettianturi TMR1302S | SOT-23 | Käytä vain yhtä anturia: U3, U4 tai J2 | [TMR1302S](https://www.digikey.com/en/products/detail/multidimension/TMR1302S/14301742) |
 | U3 | (1) | Magneettianturi CT8132DM-IS3 | SOT-23 | Vaihtoehto TMR1302S:lle. Vaihda C1:n arvoksi 1 µF | [CT8132DM-IS3](https://www.digikey.com/en/products/detail/allegro-microsystems/CT8132DM-IS3/22114149) |
 | U4 | (1) | Magneettianturi TMR1302T | TO-92S, jalallinen | Vaihtoehto U3:lle. Viistottu etupuoli levyn viistojen kulmien puolelle | [TMR1302T (Newark)](https://www.newark.com/multi-dimension/tmr1302t/sensor-omnipolar-switch-5-5v-to/dp/56AC2249) |
-| C2 | (1) | Kondensaattori 100 nF, keraaminen | 0805 | Vain, jos käytät U4:ää. Sama osa kuin C1 | [C0805C104K5RACTU](https://www.digikey.com/en/products/detail/kemet/C0805C104K5RACTU/411169) |
-| C1 | 1 | Kondensaattori 100 nF, keraaminen | 0805 | Vähintään 10 V, X7R | [C0805C104K5RACTU](https://www.digikey.com/en/products/detail/kemet/C0805C104K5RACTU/411169) |
-| C1 | (1) | Kondensaattori 1 µF, keraaminen | 0805 | 100 nF:n tilalle, jos U3 on CT8132DM | [CL21B105KBFNNNE](https://www.digikey.com/en/products/detail/samsung-electro-mechanics/CL21B105KBFNNNE/3886687) |
+| C1 | 1 | Kondensaattori 100 nF, keraaminen | 0805 | Vähintään 10 V, X7R. Yhteinen antureille U3 ja U4 | [C0805C104K5RACTU](https://www.digikey.com/en/products/detail/kemet/C0805C104K5RACTU/411169) |
+| C1 | (1) | Kondensaattori 1 µF, keraaminen | 0805 | 100 nF:n tilalle, jos U3 on CT8132DM | [CL21B105KBFNNNE](https://www.digikey.com/en/products/detail/samsung-electro-mechanics/CL21B105KBFNNNE/3886687) tai C0805C105K5RACTU |
 | R1 | 1 | Vastus 1 kΩ | 0805 | LEDin etuvastus. 470 Ω, jos LED on liian himmeä | [RC0805FR-071KL](https://www.digikey.com/en/products/detail/yageo/RC0805FR-071KL/727444) (1 kΩ), [RC0805FR-07470RL](https://www.digikey.com/en/products/detail/yageo/RC0805FR-07470RL/730923) (470 Ω) |
 | D1 | 1 | LED, punainen, keltainen tai perinteinen vihreä | 3 mm, jalallinen | Pitkä jalka +-merkin puolelle | [WP710A10ID](https://www.digikey.com/en/products/detail/kingbright/WP710A10ID/2769809) (punainen) |
 | J1 | 1 | Liitin JST B2B-PH-K-S | PH, 2 pinniä, 2,0 mm | Virtakatkaisimelle. **Älä kytke tähän akkua** | [B2B-PH-K-S](https://www.digikey.com/en/products/detail/jst-sales-america-inc/B2B-PH-K-S/926611) |
@@ -59,7 +58,7 @@ johdossa ja häiritsisivät toisiaan.
 - **U3:** tunnistaa magneettikentän levyn lyhyen sivun suuntaan eli sivulta (nuoli levyssä).
 - **U4:** tunnistaa kentän jalkojensa suuntaan. Pystyssä se tunnistaa kentän kohtisuoraan
   levyä vastaan. Jalat sivulle taivuttamalla suunnan voi kääntää levyn
-  lyhyen sivun suuntaiseksi. Juota myös C2.
+  lyhyen sivun suuntaiseksi. Juota myös C1.
 - **J2:** anturin voi asentaa johdon päähän mihin asentoon tahansa.
 
 | J2:n pinni | Merkintä levyssä | Signaali | TMR1302S (SOT-23) | TMR1302T (TO-92S) |
