@@ -19,9 +19,11 @@ FireBeetlen ollessa paikallaan.
 | U1 | 1 + 1 | Naaraspinnikanta 1×18 ja 1×14 | 2,54 mm | FireBeetlelle, levyn etupuolelle | [PPTC181LFBN-RC](https://www.digikey.com/en/products/detail/sullins-connector-solutions/PPTC181LFBN-RC/810156) (1×18), [PPTC141LFBN-RC](https://www.digikey.com/en/products/detail/sullins-connector-solutions/PPTC141LFBN-RC/810152) (1×14) |
 | U2 | 2 | Naaraspinnikanta 1×6 | 2,54 mm | BNO085:lle, levyn **takapuolelle** | [PPTC061LFBN-RC](https://www.digikey.com/en/products/detail/sullins-connector-solutions/PPTC061LFBN-RC/810145) |
 | U3 | 1 | Magneettianturi TMR1302S | SOT-23 | Käytä vain yhtä anturia: U3, U4 tai J2 | [TMR1302S](https://www.digikey.com/en/products/detail/multidimension/TMR1302S/14301742) |
+| U3 | (1) | Magneettianturi CT8132DM-IS3 | SOT-23 | Vaihtoehto TMR1302S:lle. Vaihda C1:n arvoksi 1 µF | [CT8132DM-IS3](https://www.digikey.com/en/products/detail/allegro-microsystems/CT8132DM-IS3/22114149) |
 | U4 | (1) | Magneettianturi TMR1302T | TO-92S, jalallinen | Vaihtoehto U3:lle. Viistottu etupuoli levyn viistojen kulmien puolelle | [TMR1302T (Newark)](https://www.newark.com/multi-dimension/tmr1302t/sensor-omnipolar-switch-5-5v-to/dp/56AC2249) |
 | C2 | (1) | Kondensaattori 100 nF, keraaminen | 0805 | Vain, jos käytät U4:ää. Sama osa kuin C1 | [C0805C104K5RACTU](https://www.digikey.com/en/products/detail/kemet/C0805C104K5RACTU/411169) |
 | C1 | 1 | Kondensaattori 100 nF, keraaminen | 0805 | Vähintään 10 V, X7R | [C0805C104K5RACTU](https://www.digikey.com/en/products/detail/kemet/C0805C104K5RACTU/411169) |
+| C1 | (1) | Kondensaattori 1 µF, keraaminen | 0805 | 100 nF:n tilalle, jos U3 on CT8132DM | [CL21B105KBFNNNE](https://www.digikey.com/en/products/detail/samsung-electro-mechanics/CL21B105KBFNNNE/3886687) |
 | R1 | 1 | Vastus 1 kΩ | 0805 | LEDin etuvastus. 470 Ω, jos LED on liian himmeä | [RC0805FR-071KL](https://www.digikey.com/en/products/detail/yageo/RC0805FR-071KL/727444) (1 kΩ), [RC0805FR-07470RL](https://www.digikey.com/en/products/detail/yageo/RC0805FR-07470RL/730923) (470 Ω) |
 | D1 | 1 | LED, punainen, keltainen tai perinteinen vihreä | 3 mm, jalallinen | Pitkä jalka +-merkin puolelle | [WP710A10ID](https://www.digikey.com/en/products/detail/kingbright/WP710A10ID/2769809) (punainen) |
 | J1 | 1 | Liitin JST B2B-PH-K-S | PH, 2 pinniä, 2,0 mm | Virtakatkaisimelle. **Älä kytke tähän akkua** | [B2B-PH-K-S](https://www.digikey.com/en/products/detail/jst-sales-america-inc/B2B-PH-K-S/926611) |
@@ -72,9 +74,11 @@ järjestys voi olla toinen, joten tarkista se datalehdestä ennen juottamista.
 
 Juota ulkoisen anturin viereen 100 nF:n kondensaattori plussan ja GND:n väliin.
 
-Vaihtoehtoinen anturi U3:n juotospisteisiin on Allegro
-CT8132DM-HS3 tai [CT8132DM-IS3](https://www.digikey.com/en/products/detail/allegro-microsystems/CT8132DM-IS3/22114149).
-Sen kanssa C1:n arvoksi vaihdetaan 1 µF, esimerkiksi [CL21B105KBFNNNE](https://www.digikey.com/en/products/detail/samsung-electro-mechanics/CL21B105KBFNNNE/3886687).
+Vaihtoehtoinen anturi U3:n paikalle on Allegro CT8132DM-IS3 (−40…+85 °C) tai CT8132DM-HS3 (−40…+125 °C).
+Pinnit, mittaussuunta ja lähtö ovat samat kuin TMR1302S:ssä, joten levyä tai ohjelmaa ei tarvitse muuttaa.
+C1:n arvoksi vaihdetaan 1 µF. TMR1302S on DigiKeyssä Marketplace-tuote, josta voi tulla erilliset postikulut.
+Tarkista tilatessa kirjaimet DM: esimerkiksi BV-, SK- ja EK-mallit mittaavat vain 2–10 kertaa sekunnissa,
+mikä on liian hidasta.
 
 ## Tiedostot
 
