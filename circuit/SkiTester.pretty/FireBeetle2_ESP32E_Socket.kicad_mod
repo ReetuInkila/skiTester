@@ -13,7 +13,6 @@
   (fp_line (start -1.39 -8.3) (end -1.39 48.22) (stroke (width 0.12) (type default)) (layer "F.SilkS") (uuid "bac38ae7-65e3-4abc-b899-116f07a66c2d"))
   (fp_line (start -1.39 48.22) (end 24.25 48.22) (stroke (width 0.12) (type default)) (layer "F.SilkS") (uuid "1aa39cdf-0266-4d8e-87bc-062e36790f3e"))
   (fp_line (start 24.25 48.22) (end 24.25 -8.3) (stroke (width 0.12) (type default)) (layer "F.SilkS") (uuid "469294c6-b411-477c-950e-ef0c6525ae5d"))
-  (fp_line (start 3 -12.02) (end 19.8 -12.02) (stroke (width 0.12) (type default)) (layer "F.SilkS") (uuid "773df84d-c938-4009-a4b6-3a82f51e5d2c"))
   (fp_rect (start -1.42 -1.52) (end 1.42 44.7) (stroke (width 0.05) (type default)) (fill none) (layer "F.CrtYd") (uuid "ea86df47-9bef-4885-bcf9-49ab239a442f"))
   (fp_rect (start 21.44 8.64) (end 24.28 44.7) (stroke (width 0.05) (type default)) (fill none) (layer "F.CrtYd") (uuid "204f383b-8c75-49c7-ae23-73900cdf983d"))
   (fp_text user "USB-C" (at 11.43 -9.5 0) (layer "F.SilkS") (uuid "c664efde-e193-4e2b-86c9-17b0005d493d") (effects (font (size 1 1) (thickness 0.15))))

@@ -1,7 +1,14 @@
 # SkiTester-piirilevy
 
 Emolevy FireBeetle 2 ESP32-E:lle, BNO085-kiihtyvyysanturille ja magneettianturille.
-Versio 6, koko 34 × 86 mm, 2 kerrosta.
+Versio 1, koko 34 × 68 mm, 2 kerrosta.
+
+FireBeetlen USB-C-liitin on levyn yläreunan tasalla, jotta latausjohto mahtuu siihen. Liittimen
+keskikohta on 13,6 mm levyn vasemmasta reunasta (etupuolelta katsottuna). Pienet osat ovat FireBeetlen
+oikealla puolella. Magneettianturit U3 ja U4 ovat oikeassa yläkulmassa, 2–2,5 mm levyn yläreunasta.
+
+Liittimet J1 ja J2 ovat levyn alareunassa alempien ruuvien välissä. Johdot voi kytkeä ja irrottaa
+FireBeetlen ollessa paikallaan.
 
 ## Osalista
 
@@ -37,7 +44,7 @@ Versio 6, koko 34 × 86 mm, 2 kerrosta.
 | 1 | JST PHR-3 -kotelo | Ulkoisen anturin johtoihin (J2) | [PHR-3](https://www.digikey.com/en/products/detail/jst-sales-america-inc/PHR-3/527357) |
 | 3 | Valmis johto PH-liittimillä, 15 cm | Liitin molemmissa päissä: katkaise keskeltä, niin saat 6 johtoa. Tarvitset 2 katkaisimelle ja 3 anturille | [ASPHSPH24K152](https://www.digikey.com/en/products/detail/jst-sales-america-inc/ASPHSPH24K152/6009458) tai [SPH-002T-P0.5S](https://www.digikey.com/en/products/detail/jst-sales-america-inc/SPH-002T-P0-5S/527359) (5 kpl, vaatii puristuspihdit) |
 | 1 | LiPo-akku, 1 kenno, 3,7 V | FireBeetlen akkuliittimeen, **ei koskaan J1:een**. Tarkista napaisuus ennen kytkemistä | – |
-| 4 | M3-ruuvi ja korotusholkki | Levyn alle jätettävä tilaa BNO085:lle, arviolta 14 mm. Kaikki ruuvit ovat FireBeetlen ulkopuolella, ja niille on tilaa 7 mm aluslevylle. Reikien keskiöväli 26 × 78 mm | [970160365](https://www.digikey.com/en/products/detail/w%C3%BCrth-elektronik/970160365/9488716) (holkki 16 mm, muovia) |
+| 3 | M3-ruuvi ja korotusholkki | Levyn alle jätettävä tilaa BNO085:lle, arviolta 14 mm. Kaikki ruuvit ovat FireBeetlen ulkopuolella, ja niille on tilaa 7 mm aluslevylle. Reiät ovat kolmessa kulmassa, keskiöväli alhaalla 26 mm ja oikealla reunalla 52 mm. USB-pään vasemmassa kulmassa ei ole ruuvia | [970160365](https://www.digikey.com/en/products/detail/w%C3%BCrth-elektronik/970160365/9488716) (holkki 16 mm, muovia) |
 
 DigiKey-linkit on haettu 21.12.2026. Tarkista saatavuus, hinta ja pakkaustapa ennen tilaamista.
 Valitse pienille osille pakkaustavaksi "Cut Tape", jotta voit tilata yksittäisiä kappaleita.
@@ -47,9 +54,10 @@ Valitse pienille osille pakkaustavaksi "Cut Tape", jotta voit tilata yksittäisi
 Käytä vain **yhtä** anturia kerrallaan: U3, U4 **tai** J2. Anturien lähdöt ovat samassa
 johdossa ja häiritsisivät toisiaan.
 
-- **U3:** tunnistaa magneettikentän levyn pitkän sivun suuntaan (nuoli levyssä).
+- **U3:** tunnistaa magneettikentän levyn lyhyen sivun suuntaan eli sivulta (nuoli levyssä).
 - **U4:** tunnistaa kentän jalkojensa suuntaan. Pystyssä se tunnistaa kentän kohtisuoraan
-  levyä vastaan. Jalat taivuttamalla suunnan voi kääntää levyn suuntaiseksi. Juota myös C2.
+  levyä vastaan. Jalat sivulle taivuttamalla suunnan voi kääntää levyn
+  lyhyen sivun suuntaiseksi. Juota myös C2.
 - **J2:** anturin voi asentaa johdon päähän mihin asentoon tahansa.
 
 | J2:n pinni | Merkintä levyssä | Signaali | TMR1302S (SOT-23) | TMR1302T (TO-92S) |
