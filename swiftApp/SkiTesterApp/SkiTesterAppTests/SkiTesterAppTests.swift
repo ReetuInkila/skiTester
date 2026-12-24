@@ -64,6 +64,36 @@ final class SkiTesterAppTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testExcelExport() throws {
+        let settings = SettingsData(
+            pairs: 2, rounds: 1, names: ["758", "496"],
+            temperature: -7, snowQuality: "Uusi & <tykki>", baseHardness: "Pehmeä"
+        )
+        let date = try XCTUnwrap(Calendar(identifier: .gregorian).date(
+            from: DateComponents(year: 2026, month: 11, day: 13, hour: 11, minute: 30)
+        ))
+        XCTAssertEqual(
+            ResultsView.exportURL(date: date).lastPathComponent,
+            "Suksitesti_2026-11-13_11-30.xlsx"
+        )
+
+        // Entries are stored uncompressed, so the XML is readable in the archive.
+        let data = ResultsWorkbook.data(ranking: [("758", 3.25), ("496", 3.335)], settings: settings, date: date)
+        XCTAssertEqual(data.prefix(4), Data([0x50, 0x4b, 0x03, 0x04]))
+        for part in [
+            #"<c r="A2" s="2"><v>46339.479"#,
+            #"<c r="B2" s="3" t="inlineStr"><is><t xml:space="preserve">758</t>"#,
+            #"<c r="C2" s="1"><v>0</v>"#,
+            #"<c r="C3" s="1"><v>0.085</v>"#,
+            #"<c r="D3" s="1"><v>-7</v>"#,
+            "Uusi &amp; &lt;tykki&gt;",
+            "Pehmeä",
+        ] {
+            XCTAssertNotNil(data.range(of: Data(part.utf8)), part)
+        }
+    }
+
     func testExample() throws {
         // This is an example of a functional test case.
         // Use XCTAssert and related functions to verify your tests produce the correct results.

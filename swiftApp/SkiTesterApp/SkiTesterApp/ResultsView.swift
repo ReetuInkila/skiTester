@@ -34,9 +34,9 @@ struct ResultsView: View {
             .padding(.horizontal)
 
             ScrollView {
-                ForEach(groupedResults.keys.sorted(), id: \.self) { name in
-                    let results = groupedResults[name] ?? []
-                    let (avgTime, avgMag) = averages(results)
+                let ranking = rankedResults
+                ForEach(ranking, id: \.name) { pair in
+                    let name = pair.name
 
                     VStack(spacing: 0) {
 
@@ -44,9 +44,12 @@ struct ResultsView: View {
                         HStack {
                             Text(name)
                             Spacer()
-                            Text(fmt(avgTime))
+                            // The best pair shows its average time, the others the gap to it.
+                            Text(name == ranking.first?.name
+                                 ? fmt(pair.time)
+                                 : "+" + fmt(pair.time - (ranking.first?.time ?? 0)))
                             Spacer()
-                            Text(fmt(avgMag))
+                            Text(fmt(pair.mag))
                         }
                         .padding()
                         .background(Color.white)
@@ -82,13 +85,8 @@ struct ResultsView: View {
                     }
                 }
 
-                VStack(spacing: 12) {
-                    Button("Jaa PDF") {
-                        generatePDF()
-                    }
-                    Button("Jaa CSV") {
-                        generateCSV()
-                    }
+                Button("Jaa Excel") {
+                    generateExcel()
                 }
                 .padding()
             }
@@ -124,6 +122,16 @@ struct ResultsView: View {
         Dictionary(grouping: store.state.results, by: \.name)
     }
 
+    /// Pair averages from the shortest average time to the longest; ties by name.
+    private var rankedResults: [(name: String, time: Double, mag: Double)] {
+        groupedResults
+            .map { name, results in
+                let (time, mag) = averages(results)
+                return (name: name, time: time, mag: mag)
+            }
+            .sorted { ($0.time, $0.name) < ($1.time, $1.name) }
+    }
+
     /// Positions in `store.state.results` for each pair name, in measurement order.
     private var resultIndices: [String: [Int]] {
         Dictionary(grouping: store.state.results.indices, by: { store.state.results[$0].name })
@@ -141,11 +149,6 @@ struct ResultsView: View {
         value.formatted(.number.precision(.fractionLength(3)))
     }
 
-    /// Fixed "." decimal separator, for PDF/CSV export.
-    private func num(_ value: Double) -> String {
-        String(format: "%.3f", value)
-    }
-
     // MARK: - Actions
 
     private func toggle(_ name: String) {
@@ -160,77 +163,24 @@ struct ResultsView: View {
         scene?.windows.first?.rootViewController?.present(vc, animated: true)
     }
 
-    private func generatePDF() {
-        let html = buildHTML()
-
-        let renderer = UIGraphicsPDFRenderer(
-            bounds: CGRect(x: 0, y: 0, width: 595, height: 842)
+    private func generateExcel() {
+        let now = Date()
+        let data = ResultsWorkbook.data(
+            ranking: rankedResults.map { ($0.name, $0.time) },
+            settings: settings,
+            date: now
         )
-
-        let data = renderer.pdfData { ctx in
-            ctx.beginPage()
-            let attr = try? NSAttributedString(
-                data: Data(html.utf8),
-                options: [.documentType: NSAttributedString.DocumentType.html],
-                documentAttributes: nil
-            )
-            attr?.draw(in: CGRect(x: 20, y: 20, width: 555, height: 800))
-        }
-
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("results.pdf")
-        try? data.write(to: url)
+        let url = Self.exportURL(date: now)
+        guard (try? data.write(to: url)) != nil else { return }
         share(url)
     }
 
-    private func buildHTML() -> String {
-        let rows = groupedResults.map { name, results -> String in
-            let (avgTime, avgMag) = averages(results)
-            return """
-            <tr>
-              <td>\(name)</td>
-              <td>\(num(avgTime))</td>
-              <td>\(num(avgMag))</td>
-            </tr>
-            """
-        }.joined()
-
-        return """
-        <html>
-        <body>
-        <h1>Testitulokset</h1>
-        <p>Päivämäärä: \(dateString)</p>
-        <p>Lämpötila: \(settings?.temperature ?? 0)°C</p>
-        <p>Lumi: \(settings?.snowQuality ?? "-")</p>
-        <p>Pohja: \(settings?.baseHardness ?? "-")</p>
-        <table border="1" width="100%">
-        <tr><th>Nimi</th><th>Aika</th><th>Kiihtyvyys</th></tr>
-        \(rows)
-        </table>
-        </body>
-        </html>
-        """
-    }
-
-    private func generateCSV() {
-        func row(_ fields: [String]) -> String {
-            fields.map { "\"\($0.replacingOccurrences(of: "\"", with: "\"\""))\"" }
-                .joined(separator: ",") + "\n"
-        }
-
-        let meta = [
-            dateString,
-            String(settings?.temperature ?? 0),
-            settings?.snowQuality ?? "-",
-            settings?.baseHardness ?? "-",
-        ]
-
-        var csv = row(["Nimi", "Kierros", "Aika", "Kiihtyvyys", "Päivämäärä", "Lämpötila", "Lumi", "Pohja"])
-        for r in store.state.results {
-            csv += row([r.name, String(r.round), num(r.time), num(r.mag_avg)] + meta)
-        }
-
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("results.csv")
-        guard (try? csv.write(to: url, atomically: true, encoding: .utf8)) != nil else { return }
-        share(url)
+    /// For example "Suksitesti_2026-11-13_11-30.xlsx"; no spaces or extra dots.
+    static func exportURL(date: Date) -> URL {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd_HH-mm"
+        return FileManager.default.temporaryDirectory
+            .appendingPathComponent("Suksitesti_\(formatter.string(from: date)).xlsx")
     }
 }
