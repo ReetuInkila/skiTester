@@ -68,16 +68,17 @@ final class AppStore: ObservableObject {
             Storage.save(state)
             statusText = "Mittaus valmis"
 
-            var body = "Pari \(item.name), kierros \(item.round): "
-                + time.formatted(.number.precision(.fractionLength(3))) + " s"
+            // The next pair goes in the title so it is readable at a glance on the lock screen.
+            var title = "Kaikki mittaukset tehty"
             if state.order.indices.contains(index + 1) {
                 let next = state.order[index + 1]
-                body += "\nSeuraavaksi: \(next.name), kierros \(next.round)"
+                title = "Seuraavaksi pari \(next.name), kierros \(next.round)"
             } else {
-                body += "\nKaikki mittaukset tehty"
                 state.navigation = .results
             }
-            MeasurementFeedback.signal(title: "Mittaus valmis", body: body)
+            let body = "Mittaus valmis: pari \(item.name), kierros \(item.round), "
+                + time.formatted(.number.precision(.fractionLength(3))) + " s"
+            MeasurementFeedback.signal(title: title, body: body)
 
         case .error:
             let msg = json["message"] as? String ?? "Tuntematon virhe"
