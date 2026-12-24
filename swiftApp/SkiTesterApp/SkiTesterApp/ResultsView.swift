@@ -85,6 +85,12 @@ struct ResultsView: View {
                     }
                 }
 
+                // A single round has nothing to draw a line between.
+                if store.state.results.contains(where: { $0.round > 1 }) {
+                    RoundTimesChart(results: store.state.results, names: pairNames)
+                        .padding(.top)
+                }
+
                 Button("Jaa Excel") {
                     generateExcel()
                 }
@@ -135,6 +141,12 @@ struct ResultsView: View {
     /// Positions in `store.state.results` for each pair name, in measurement order.
     private var resultIndices: [String: [Int]] {
         Dictionary(grouping: store.state.results.indices, by: { store.state.results[$0].name })
+    }
+
+    /// Unique pair names in measurement order, which on the first round is the entry order.
+    private var pairNames: [String] {
+        var seen: Set<String> = []
+        return store.state.results.map(\.name).filter { seen.insert($0).inserted }
     }
 
     private var settings: SettingsData? { store.state.settings }
