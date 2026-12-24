@@ -12,8 +12,12 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                Text("Ei vielä asetuksia")
-                    .foregroundStyle(.secondary)
+                Toggle("Poista nopein tulos", isOn: $store.appSettings.excludeFastest)
+                Toggle("Poista hitain tulos", isOn: $store.appSettings.excludeSlowest)
+            } header: {
+                Text("Tulosten keskiarvo")
+            } footer: {
+                Text("Kunkin parin nopein tai hitain aika jätetään pois keskiarvon laskennasta. Jos tuloksia on liian vähän, keskiarvo lasketaan kaikista ajoista.")
             }
         }
         .navigationTitle("Asetukset")
