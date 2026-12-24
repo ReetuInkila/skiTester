@@ -37,9 +37,11 @@ BLE features (device discovery, connect) require a physical device or a Mac targ
 
 ## Architecture
 
-**Single-store, enum-driven navigation.** There is no `NavigationLink`/multi-screen push stack. `AppStore` (`AppStore.swift`) is one `@MainActor ObservableObject` holding a single `AppState` (`AppState.swift`), injected app-wide via `.environmentObject`. `SkiTesterAppApp.swift` switches on `store.state.navigation: Route` (`.start`, `.settings`, `.measure`, `.results`) to pick the root view. Screens change flow by mutating `store.state.navigation` directly — there's no router/coordinator object.
+**Single-store, enum-driven navigation.** There is no `NavigationLink`/multi-screen push stack. `AppStore` (`AppStore.swift`) is one `@MainActor ObservableObject` holding a single `AppState` (`AppState.swift`), injected app-wide via `.environmentObject`. `SkiTesterAppApp.swift` switches on `store.state.navigation: Route` (`.start`, `.newMeasurement`, `.settings`, `.measure`, `.results`) to pick the root view. Screens change flow by mutating `store.state.navigation` directly — there's no router/coordinator object.
 
 **Persistence is UserDefaults.** `Storage.swift` JSON-encodes the whole `AppState` into `UserDefaults` under key `"app_state"`; `AppStore.init()` loads it synchronously at launch. Call `Storage.save(store.state)` after any state mutation that should survive relaunch (see `AppStore.handleMessage`); navigation changes are saved automatically, and an unfinished measurement is resumed at launch.
+
+**App-wide settings** live in `AppSettings` (`store.appSettings`, edited in `SettingsView`), saved on every change under their own key `"app_settings"`. Don't confuse them with `state.settings` (`SettingsData`), which describes one measurement session.
 
 **BLE transport layer (`BLEManager.swift`)** wraps CoreBluetooth as a UART-style link to the ESP32 firmware (NimBLE), matching `skiTester/src/ble_server.cpp`:
 - Service `6E400001-...`, RX characteristic `6E400002-...` (phone→device writes), TX `6E400003-...` (device→phone notify).
@@ -51,7 +53,7 @@ BLE features (device discovery, connect) require a physical device or a Mac targ
 
 **Message protocol** (JSON over the TX/RX characteristics, matched by `StatusCode` in `AppState.swift` and handled in `AppStore.handleMessage`, only while `navigation == .measure`): `status` field drives a switch — `idle`(0)/`start`(1)/`result`(2, carries `mag_avg` + `time`)/`error`(3, carries `message`)/`imuStatus`(4, carries `imu_cal`). A `result` message appends a `ResultModel` for the next `OrderItem` (the measurement position is `results.count`, so "Jatka edellistä" resumes where it left off), and auto-navigates to `.results` once the order is exhausted.
 
-**Test run flow**: `SettingsView` builds `store.state.order: [OrderItem]` — a boustrophedon (snake) sequence alternating ski-pair direction each round so consecutive measurements share a pair — then navigates to `.measure`. Ski pairs can be entered manually or via `QRScannerView`, which decodes either a JSON payload (`{"count":Int,"names":[String]}`) or falls back to loose numeric parsing from arbitrary QR text.
+**Test run flow**: `NewMeasurementView` builds `store.state.order: [OrderItem]` — a boustrophedon (snake) sequence alternating ski-pair direction each round so consecutive measurements share a pair — then navigates to `.measure`. Ski pairs can be entered manually or via `QRScannerView`, which decodes either a JSON payload (`{"count":Int,"names":[String]}`) or falls back to loose numeric parsing from arbitrary QR text.
 
 **UI language is Finnish** (all user-facing strings, e.g. "Yhdistetään...", "Mittaus valmis") — keep new UI text consistent with this unless told otherwise.
 

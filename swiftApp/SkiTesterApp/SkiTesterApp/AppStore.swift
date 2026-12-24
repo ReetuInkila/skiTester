@@ -20,6 +20,11 @@ final class AppStore: ObservableObject {
         }
     }
 
+    /// App-wide settings; every change is saved immediately.
+    @Published var appSettings: AppSettings = Storage.loadSettings() ?? AppSettings() {
+        didSet { Storage.saveSettings(appSettings) }
+    }
+
     /// Latest connection or measurement status, shown in MeasurementView.
     @Published var statusText: String = "Yhdistetään..."
 
