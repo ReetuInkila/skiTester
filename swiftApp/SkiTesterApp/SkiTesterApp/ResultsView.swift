@@ -151,9 +151,10 @@ struct ResultsView: View {
 
     private var settings: SettingsData? { store.state.settings }
 
+    /// The exclusion settings apply only to the time.
     private func averages(_ results: [ResultModel]) -> (time: Double, mag: Double) {
         let n = Double(results.count)
-        return (results.map(\.time).reduce(0, +) / n, results.map(\.mag_avg).reduce(0, +) / n)
+        return (store.appSettings.averageTime(results.map(\.time)), results.map(\.mag_avg).reduce(0, +) / n)
     }
 
     /// Locale-aware, for on-screen display.

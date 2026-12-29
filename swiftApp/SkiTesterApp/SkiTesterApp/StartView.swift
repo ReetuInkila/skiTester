@@ -16,7 +16,7 @@ struct StartView: View {
             AppLogo()
             Spacer()
             Button {
-                store.state.navigation = .settings
+                store.state.navigation = .newMeasurement
             } label: {
                 Text("Uusi mittaus")
                     .foregroundColor(.primary)
@@ -34,6 +34,16 @@ struct StartView: View {
             Spacer()
         }
         .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    store.state.navigation = .settings
+                } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 22))
+                        .foregroundColor(.primary)
+                }
+                .accessibilityLabel("Asetukset")
+            }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
                     isInfoVisible = true

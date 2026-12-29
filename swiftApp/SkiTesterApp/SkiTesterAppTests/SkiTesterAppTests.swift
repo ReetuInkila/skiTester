@@ -94,6 +94,30 @@ final class SkiTesterAppTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testAverageTimeExclusions() throws {
+        let times = [4.0, 1.0, 2.0, 3.5]
+        XCTAssertEqual(AppSettings().averageTime(times), 2.625)
+        XCTAssertEqual(AppSettings(excludeFastest: true).averageTime(times), 9.5 / 3, accuracy: 1e-9)
+        XCTAssertEqual(AppSettings(excludeSlowest: true).averageTime(times), 6.5 / 3, accuracy: 1e-9)
+
+        let both = AppSettings(excludeFastest: true, excludeSlowest: true)
+        XCTAssertEqual(both.averageTime(times), 2.75)
+        // Only one run is removed when several share the fastest time.
+        XCTAssertEqual(both.averageTime([1, 1, 4]), 1)
+        // Too few runs: all are used.
+        XCTAssertEqual(both.averageTime([1, 2]), 1.5)
+        XCTAssertEqual(AppSettings(excludeFastest: true).averageTime([3]), 3)
+    }
+
+    @MainActor
+    func testSettingsDecoding() throws {
+        let settings = AppSettings(excludeFastest: true, excludeSlowest: true)
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings)), settings)
+        // Saved before these settings existed.
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8)), AppSettings())
+    }
+
     func testExample() throws {
         // This is an example of a functional test case.
         // Use XCTAssert and related functions to verify your tests produce the correct results.

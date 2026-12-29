@@ -31,6 +31,8 @@ struct SkiTesterAppApp: App {
         switch store.state.navigation {
         case .start:
             StartView(isInfoVisible: $isInfoVisible)
+        case .newMeasurement:
+            NewMeasurementView()
         case .settings:
             SettingsView()
         case .measure:

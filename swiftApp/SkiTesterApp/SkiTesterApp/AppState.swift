@@ -9,6 +9,7 @@ import Foundation
 
 enum Route: Codable {
     case start
+    case newMeasurement
     case settings
     case measure
     case results
